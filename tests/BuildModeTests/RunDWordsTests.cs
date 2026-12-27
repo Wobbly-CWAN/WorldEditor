@@ -1,0 +1,285 @@
+using BuildModeSelfTest;
+using System.Linq;
+using Xunit;
+
+public class RunDWordsTests
+{
+    private static string[] W(string only) => RunWords.Split(only);
+
+    // Both launches of Run D play a world of their own behind the spawn gate.
+    [Theory]
+    [InlineData("rund mods:both")]
+    [InlineData("rund mods:build s:1")]
+    [InlineData("rundmap")]
+    public void RunDIsGated(string only)
+    {
+        Assert.True(RunWords.Gated(only));
+        Assert.True(RunWords.NewWorld(only));
+    }
+
+    [Theory]
+    [InlineData("rund s:12")]
+    [InlineData("rund s:-1")]
+    [InlineData("rund s:")]
+    [InlineData("rund mods:map")]
+    [InlineData("rund frist")]
+    public void AWrongWordIsNamed(string only) => Assert.Single(RunDWords.Unknown(W(only)));
+
+    [Fact]
+    public void RightWordsAreKnown() => Assert.Empty(RunDWords.Unknown(W("rund mods:both s:0 s:1 s:11")));
+
+    [Fact]
+    public void WithoutNamedSectionsAllAreAsked()
+    {
+        Assert.Equal(12, RunDWords.Names.Length);
+        Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }, RunDWords.Asked(W("rund mods:both")));
+        Assert.Equal(new[] { 2, 7 }, RunDWords.Asked(W("rund s:7 s:2 s:0 s:7")));
+        Assert.Empty(RunDWords.Asked(W("rund s:0")));
+    }
+
+    [Theory]
+    [InlineData("rund mods:both", "both")]
+    [InlineData("rund mods:build", "build")]
+    [InlineData("rund", null)]
+    [InlineData("rund mods:both mods:build", null)]
+    [InlineData("rund mods:map", null)]
+    public void TheModsAreSaidOnce(string only, string mods) => Assert.Equal(mods, RunDWords.Mods(W(only)));
+
+    [Theory]
+    [InlineData("rund s:lamps", true)]
+    [InlineData("rund mods:both", true)]
+    [InlineData("rund s:mark", false)]
+    public void TheLampsRunWhenNamedOrWhenNoneIs(string only, bool runs)
+    {
+        Assert.Empty(RunDWords.Unknown(W(only)));
+        Assert.Equal(runs, RunDWords.RunsLamps(W(only)));
+    }
+
+    [Theory]
+    [InlineData("rund s:winleft", true)]
+    [InlineData("rund s:win s:winleft", false)]
+    [InlineData("rund s:win", false)]
+    [InlineData("rund mods:both", false)]
+    public void TheThingsThatLeftTheMenuRunAloneWhenNamed(string only, bool runs)
+    {
+        Assert.Empty(RunDWords.Unknown(W(only)));
+        Assert.Equal(runs, RunDWords.RunsWinLeft(W(only)));
+        if (only.Contains("winleft")) Assert.Empty(RunDWords.Asked(W(only)));
+    }
+
+    [Theory]
+    [InlineData("rund s:7house", true, false, false)]
+    [InlineData("rund s:7car", false, true, false)]
+    [InlineData("rund s:7 s:7house s:7car", false, false, false)]
+    [InlineData("rund s:7b s:7car", false, false, false)]
+    [InlineData("rund s:lampten s:twister s:doorstream", false, false, true)]
+    public void ThePartsRunAloneWhenNamed(string only, bool building, bool car, bool others)
+    {
+        Assert.Empty(RunDWords.Unknown(W(only)));
+        Assert.Equal(building, RunDWords.RunsBuilding7(W(only)));
+        Assert.Equal(car, RunDWords.RunsCarWay(W(only)));
+        Assert.Equal(others, RunDWords.OnlyStreamed(W(only)) && RunDWords.RunsDoors(W(only)));
+        Assert.Equal(others, RunDWords.OnlyTwister(W(only)) && RunDWords.RunsPose(W(only)));
+        Assert.Equal(others, RunDWords.OnlyHall(W(only)) && RunDWords.RunsLamps(W(only)));
+    }
+
+    [Theory]
+    [InlineData("rund s:7car s:11spot s:doorpick", true, true)]
+    [InlineData("rund s:11 s:11spot", false, false)]
+    [InlineData("rund s:doors", false, false)]
+    [InlineData("rund", false, false)]
+    public void TheMissionPlaceAndTheDoorsPickedUpRunAloneWhenNamed(string only, bool spot, bool doors)
+    {
+        Assert.Empty(RunDWords.Unknown(W(only)));
+        Assert.Equal(spot, RunDWords.RunsSpot(W(only)));
+        Assert.Equal(doors, RunDWords.RunsDoorPick(W(only)));
+    }
+
+    [Theory]
+    [InlineData("rund s:roofpress", true, true)]
+    [InlineData("rund s:roofpress s:roofsc", true, true)]
+    [InlineData("rund s:roofpress s:roofs", false, true)]
+    [InlineData("rund s:roofpress s:roofsb", false, true)]
+    [InlineData("rund s:roofsc", false, true)]
+    [InlineData("rund", false, true)]
+    [InlineData("rund s:7", false, false)]
+    public void TheRoofsPressRunsAloneWhenNamed(string only, bool press, bool roofs)
+    {
+        Assert.Empty(RunDWords.Unknown(W(only)));
+        Assert.Equal(press, RunDWords.RunsRoofPress(W(only)));
+        Assert.Equal(roofs, RunDWords.RunsRoofs(W(only)));
+        if (only == "rund s:roofpress") Assert.Empty(RunDWords.Asked(W(only)));
+    }
+
+    [Theory]
+    [InlineData("rund s:win3", true)]
+    [InlineData("rund s:win s:win3", false)]
+    [InlineData("rund mods:both", false)]
+    public void TheWindowWithThreeRunsAloneWhenNamed(string only, bool runs)
+    {
+        Assert.Empty(RunDWords.Unknown(W(only)));
+        Assert.Equal(runs, RunDWords.RunsWinThree(W(only)));
+        if (only.Contains("s:win3")) Assert.Empty(RunDWords.Asked(W(only)));
+    }
+
+    [Theory]
+    [InlineData("rund s:ironrun", true)]
+    [InlineData("rund s:buttonsfix4 s:ironrun", false)]
+    [InlineData("rund mods:both", false)]
+    public void TheIronDoorsRunRunsAloneWhenNamed(string only, bool runs)
+    {
+        Assert.Empty(RunDWords.Unknown(W(only)));
+        Assert.Equal(runs, RunDWords.RunsIronRun(W(only)));
+        if (only.Contains("s:ironrun")) Assert.Empty(RunDWords.Asked(W(only)));
+    }
+
+    [Theory]
+    [InlineData("rund s:besidedoor", true, true)]
+    [InlineData("rund s:besidedoor s:win", true, true)]
+    [InlineData("rund s:doors s:besidedoor", false, true)]
+    [InlineData("rund s:doorsfix s:besidedoor", false, true)]
+    [InlineData("rund s:lamps", false, false)]
+    public void TheThingsBesideADoorRunAloneWhenNamed(string only, bool alone, bool doors)
+    {
+        Assert.Empty(RunDWords.Unknown(W(only)));
+        Assert.Equal(alone, RunDWords.OnlyBeside(W(only)));
+        Assert.Equal(doors, RunDWords.RunsDoors(W(only)));
+        if (only == "rund s:besidedoor") Assert.Empty(RunDWords.Asked(W(only)));
+    }
+
+    [Fact]
+    public void ThePartsAskForNoNumberedSection() =>
+        Assert.Empty(RunDWords.Asked(W("rund s:7house s:7car s:doorstream s:twister s:lampten s:11spot s:doorpick s:win3 s:ironrun s:besidedoor")));
+
+    [Theory]
+    [InlineData("rund s:doorsfix s:doorstream")]
+    [InlineData("rund s:pose s:twister")]
+    [InlineData("rund s:lamps s:lampten")]
+    public void AWholeSectionNamedBeatsItsPart(string only) =>
+        Assert.False(RunDWords.OnlyStreamed(W(only)) || RunDWords.OnlyTwister(W(only)) || RunDWords.OnlyHall(W(only)));
+
+    [Fact]
+    public void NamingTheLampsAsksForNoNumberedSection() => Assert.Empty(RunDWords.Asked(W("rund s:lamps")));
+
+    [Theory]
+    [InlineData("rund s:win", true)]
+    [InlineData("rund", true)]
+    [InlineData("rund s:lamps", false)]
+    public void TheWindowRunsWhenNamedOrWhenNoneIs(string only, bool runs)
+    {
+        Assert.Empty(RunDWords.Unknown(W(only)));
+        Assert.Equal(runs, RunDWords.RunsWin(W(only)));
+    }
+
+    [Fact]
+    public void NamingTheWindowAsksForNoNumberedSection() => Assert.Empty(RunDWords.Asked(W("rund s:win")));
+
+    [Theory]
+    [InlineData("rund s:walls", true)]
+    [InlineData("rund", true)]
+    [InlineData("rund s:lamps", false)]
+    public void TheWallsRunWhenNamedOrWhenNoneIs(string only, bool runs)
+    {
+        Assert.Empty(RunDWords.Unknown(W(only)));
+        Assert.Equal(runs, RunDWords.RunsWalls(W(only)));
+    }
+
+    [Fact]
+    public void NamingTheWallsAsksForNoNumberedSection() => Assert.Empty(RunDWords.Asked(W("rund s:walls")));
+
+    [Theory]
+    [InlineData("rund s:doors", true)]
+    [InlineData("rund s:doorsfix", true)]
+    [InlineData("rund", true)]
+    [InlineData("rund s:walls", false)]
+    public void TheDoorsRunWhenNamedOrWhenNoneIs(string only, bool runs)
+    {
+        Assert.Empty(RunDWords.Unknown(W(only)));
+        Assert.Equal(runs, RunDWords.RunsDoors(W(only)));
+        if (only.Contains("s:")) Assert.Empty(RunDWords.Asked(W(only)));
+    }
+
+    [Theory]
+    [InlineData("rund s:hung", true)]
+    [InlineData("rund s:hungfix", true)]
+    [InlineData("rund", true)]
+    [InlineData("rund s:doors", false)]
+    public void TheWallThingsRunWhenNamedOrWhenNoneIs(string only, bool runs)
+    {
+        Assert.Empty(RunDWords.Unknown(W(only)));
+        Assert.Equal(runs, RunDWords.RunsHung(W(only)));
+    }
+
+    [Theory]
+    [InlineData("rund s:doorsfix s:hungfix", true, true)]
+    [InlineData("rund s:doorsfix s:doors s:hungfix s:hung", false, false)]
+    [InlineData("rund", false, false)]
+    public void TheShortDoorsAndWallThingsAreOnlyWithoutTheWholeOnes(string only, bool doors, bool hung)
+    {
+        Assert.Empty(RunDWords.Unknown(W(only)));
+        Assert.Equal(doors, RunDWords.OnlyDoorsFix(W(only)));
+        Assert.Equal(hung, RunDWords.OnlyHungFix(W(only)));
+    }
+
+    [Fact]
+    public void TheButtonsProbeIsAWordOfItsOwn()
+    {
+        var words = new[] { "rund", "s:btnprobe" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsBtnProbe(words));
+        Assert.False(RunDWords.RunsBtnProbe(new[] { "rund", "s:lamps" }));
+        Assert.False(RunDWords.RunsLamps(words));
+    }
+
+    [Fact]
+    public void TheButtonsFixRunIsAWordOfItsOwn()
+    {
+        var words = new[] { "rund", "s:buttonsfix" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsButtonsFix(words));
+        Assert.False(RunDWords.RunsButtons(words));
+        Assert.False(RunDWords.RunsButtonsFix(new[] { "rund" }));
+    }
+
+    [Fact]
+    public void TheFourthButtonsFixRunIsAWordOfItsOwn()
+    {
+        var words = new[] { "rund", "s:buttonsfix4" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsButtonsFix4(words));
+        Assert.False(RunDWords.RunsButtonsFix3(words));
+        Assert.False(RunDWords.RunsButtons(words));
+        Assert.False(RunDWords.RunsButtonsFix4(new[] { "rund" }));
+    }
+
+    [Fact]
+    public void TheSecondButtonsFixRunIsAWordOfItsOwn()
+    {
+        var words = new[] { "rund", "s:buttonsfix2" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsButtonsFix2(words));
+        Assert.False(RunDWords.RunsButtonsFix(words));
+        Assert.False(RunDWords.RunsButtonsFix2(new[] { "rund" }));
+    }
+}
+
+// What the probe makes arrives held, as a copy of its looks without the game's scripts: it must be put down before anything
+// is looked for on it (a test run: 25 things, no script on any).
+public class ProbePutDownTests
+{
+    [Fact]
+    public void TheProbePutsDownWhatItMakes()
+    {
+        string source = System.IO.File.ReadAllText(System.IO.Path.Combine(Here(), "..", "..", "BuildModeSelfTest", "RunDButtons.cs"));
+        var methods = System.Text.RegularExpressions.Regex.Split(source, @"(?m)^(?=        (?:private|internal|public) )");
+        var making = methods.Where(m => m.Contains("ModWorldObjects.Spawn(") || m.Contains("ModWorldObjects.SpawnStanding(")).ToList();
+        Assert.NotEmpty(making);
+        Assert.All(making, m => Assert.Contains(".PutDown(", m));
+    }
+
+    private static string Here([System.Runtime.CompilerServices.CallerFilePath] string file = null) => System.IO.Path.GetDirectoryName(file);
+}

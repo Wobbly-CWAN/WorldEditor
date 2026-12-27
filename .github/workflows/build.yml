@@ -1,0 +1,92 @@
+name: build
+
+# Build Mode compiles against Map Overlay, which lives in its own repository, so this can't call the org's shared
+# mod-build workflow (it checks out one repository). The steps are the same ones. Map Editor isn't built here: it's unfinished.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    # Image and text changes don't need a build. Tag pushes ignore these filters, so releases still build.
+    paths-ignore: ['icon.*', 'screenshots/**', '*.md']
+  pull_request:
+    branches: [main]
+    paths-ignore: ['icon.*', 'screenshots/**', '*.md']
+
+permissions:
+  contents: write
+
+env:
+  MOD_ID: BuildMode
+  PROJECT: WorldEditor/BuildMode/BuildMode.csproj
+  # The Map Overlay release this is built against; also the netkan's min_version of it.
+  MAPOVERLAY_REF: v0.1.0
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: WorldEditor
+
+      - uses: actions/checkout@v7
+        with:
+          repository: Wobbly-CWAN/MapOverlay
+          ref: ${{ env.MAPOVERLAY_REF }}
+          path: MapOverlay
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Work out version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            echo "props=-p:Version=$version" >> "$GITHUB_OUTPUT"
+          else
+            version="$(dotnet msbuild "$PROJECT" -getProperty:Version)"
+            echo "props=" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Building $MOD_ID $version"
+
+      - name: Build Map Overlay
+        run: dotnet build MapOverlay/MapOverlay/MapOverlay.csproj -c Release
+
+      - name: Build
+        env:
+          VERSION_PROPS: ${{ steps.version.outputs.props }}
+        run: dotnet build "$PROJECT" -c Release $VERSION_PROPS
+
+      - name: Package mod zips
+        env:
+          VERSION_PROPS: ${{ steps.version.outputs.props }}
+        run: |
+          set -euo pipefail
+          dotnet build "$PROJECT" -c Release --no-restore $VERSION_PROPS -t:CwanPack -p:CwanModId="$MOD_ID" -p:CwanPackDir="$PWD/dist/"
+          for z in dist/*.zip; do unzip -l "$z"; done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mod-zip
+          path: dist/*.zip
+          if-no-files-found: error
+
+      - name: Create or update GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: WorldEditor
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" ../dist/*.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" ../dist/*.zip \
+              --title "$MOD_ID $VERSION" --generate-notes --verify-tag
+          fi

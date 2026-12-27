@@ -1,0 +1,15 @@
+<Project Sdk="WobblyCWAN.Sdk/0.2.0">
+  <PropertyGroup>
+    <AssemblyName>MapEditor</AssemblyName>
+    <RootNamespace>MapEditorMod</RootNamespace>
+    <Version>0.1.0</Version>
+    <BepInExPluginGuid>cwan.mapeditor</BepInExPluginGuid>
+    <BepInExPluginName>Map Editor</BepInExPluginName>
+    <ToolkitVersion>0.7.0</ToolkitVersion>
+    <MapOverlayDir Condition="'$(MapOverlayDir)' == ''">$(MSBuildThisFileDirectory)../../MapOverlay/MapOverlay</MapOverlayDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="MapOverlay" HintPath="$(MapOverlayDir)/bin/Release/$(TargetFramework)/MapOverlay.dll" Private="false" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,65 @@
+using System.Linq;
+using BepInEx;
+using BepInEx.Logging;
+using MapOverlay;
+using ModdingToolkit;
+
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("BuildModeSelfTest")]
+
+namespace BuildModeMod
+{
+    [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
+    [BepInDependency(ModdingToolkitPlugin.PluginGuid, MyPluginInfo.TOOLKIT_MIN)]
+    [BepInDependency("cwan.mapoverlay")]
+    [TestedGameVersions("1.2.0.0")]
+    public class Plugin : ToolkitMod
+    {
+        internal static Plugin Instance { get; private set; }
+        internal static ManualLogSource L { get; private set; }
+
+        private void Awake()
+        {
+            Instance = this;
+            L = Log;
+            BuildMenu.Init(Config);
+            ColourWindow.Init(Config);
+            ModMenu.AddAction(this, "Build mode", BuildMenu.TabIcon("build"), BuildMode.Request);
+            BuildMode.HeldLong = FineTune.AfterHold;
+            Icons.Busy = BuildMode.AnyoneBusy;
+            Icons.SettingsOpen = FurniturePage.PicturesShown;
+            ModWorld.Loaded += _ => Icons.StartAhead(BuildMenu.RecentKeys());
+                ModWorld.Loaded += _ => BuildMenu.WorldLoaded();
+            Overlay.Changed += OnOverlayChanged;
+            Overlay.Register(new OverlayEditor
+            {
+                Cameras = BuildMode.Cameras,
+                // The list of changes under Settings, and the small window on a piece.
+                ListShown = () => FurnitureWindow.AnyOpen || BuildMenu.AnyOpen || Net.LocalPlayers.Any(ModMenu.IsOpen),
+                Carrier = BuildMode.CarrierOf,
+            });
+            ModWorld.Unloading += _ =>
+            {
+                ColourWindow.CloseAll();   // first: nothing keeps a colour that was only being looked at
+                BuildMode.Clear();
+                BuildMenu.ForgetWorld();
+            };
+        }
+
+        private void Update()
+        {
+            ColourWindow.Tick();   // first: a window coming back is there before the builder's buttons are read
+            BuildMode.Tick();
+            FurnitureWindow.Tick();
+            BuildMenu.Tick();
+            DeleteQuestion.Tick();
+        }
+
+        private static void OnOverlayChanged()
+        {
+            Snapping.Changed();
+            ModMenu.Refresh();
+            FurnitureWindow.RefreshAll();
+            BuildMenu.RefreshAll();
+        }
+    }
+}

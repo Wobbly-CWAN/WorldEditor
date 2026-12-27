@@ -1,0 +1,31 @@
+<Project Sdk="WobblyCWAN.Sdk/0.2.0">
+  <!-- In-game test for MapOverlay and BuildMode on Steam 1.2 and Game Pass. Never released. Build its neighbours first
+       (../MapOverlay in Release) and pass -p:KitDir=<the test kit's bin/Release folder>. -->
+  <PropertyGroup>
+    <Editions>Steam;GamePass</Editions>
+    <AssemblyName>BuildModeSelfTest</AssemblyName>
+    <RootNamespace>BuildModeSelfTest</RootNamespace>
+    <Version>0.0.1</Version>
+    <BepInExPluginGuid>cwan.buildmodeselftest</BepInExPluginGuid>
+    <ToolkitVersion>0.7.0</ToolkitVersion>
+    <GenerateMyPluginInfo>false</GenerateMyPluginInfo>
+    <NoWarn>$(NoWarn);BepInEx001</NoWarn>
+    <MapOverlayDir Condition="'$(MapOverlayDir)' == ''">$(MSBuildThisFileDirectory)../../MapOverlay/MapOverlay</MapOverlayDir>
+    <!-- Optional inputs, not in the repo: -p:CatalogueIds=<tsv> for the catalogue probe, -p:World5File=<wobblymap> for the
+         large-world sections. Without them those parts are skipped or fail. -->
+    <KitDll Condition="'$(KitDll)' == '' And '$(KitDir)' != ''">$(KitDir)/$(TargetFramework)/ModdingToolkit.Testing.dll</KitDll>
+  </PropertyGroup>
+
+  <Target Name="NeedKit" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(KitDll)' == '' Or !Exists('$(KitDll)')" Text="Pass -p:KitDir=&lt;ModdingToolkit/src/ModdingToolkit.Testing/bin/Release&gt;, built from the same toolkit." />
+  </Target>
+
+  <ItemGroup>
+    <Reference Include="ModdingToolkit.Testing" HintPath="$(KitDll)" Private="false" />
+    <Reference Include="MapOverlay" HintPath="$(MapOverlayDir)/bin/Release/$(TargetFramework)/MapOverlay.dll" Private="false" />
+    <ProjectReference Include="../BuildMode/BuildMode.csproj" Private="false" />
+    <GameReference Include="Game;Utils;HawkNetworking;Rewired_Core;UnityEngine.UI;Unity.TextMeshPro;Unity.Addressables;Unity.ResourceManager;SimpleLUT" />
+    <EmbeddedResource Include="$(CatalogueIds)" LogicalName="BuildModeSelfTest.catalogue-ids.tsv" Condition="Exists('$(CatalogueIds)')" />
+    <EmbeddedResource Include="$(World5File)" LogicalName="BuildModeSelfTest.world5.wobblymap" Condition="Exists('$(World5File)')" />
+  </ItemGroup>
+</Project>

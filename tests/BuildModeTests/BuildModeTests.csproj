@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Offline tests for where a carried piece goes: no game, no Unity. They compile the mod's own Aim.cs against the few
+    members in UnityStubs.cs (the NuGet Unity assemblies have no method bodies). Run: dotnet test tests/BuildModeTests
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>disable</Nullable>
+    <MapOverlayDir Condition="'$(MapOverlayDir)' == ''">$(MSBuildThisFileDirectory)../../../MapOverlay/MapOverlay</MapOverlayDir>
+    <ToolkitPackageVersion Condition="'$(ToolkitPackageVersion)' == ''">0.7.0</ToolkitPackageVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../BuildMode/Aim.cs" Link="Mod/Aim.cs" />
+    <Compile Include="../../BuildMode/VehicleText.cs" Link="Mod/VehicleText.cs" />
+    <Compile Include="../../BuildMode/Presses.cs" Link="Mod/Presses.cs" />
+    <Compile Include="../../BuildMode/HandRules.cs" Link="Mod/HandRules.cs" />
+    <Compile Include="../../BuildMode/TuneRules.cs" Link="Mod/TuneRules.cs" />
+    <Compile Include="../../BuildMode/BuildingRules.cs" Link="Mod/BuildingRules.cs" />
+    <Compile Include="../../BuildMode/MenuWords.cs" Link="Mod/MenuWords.cs" />
+    <Compile Include="../../BuildMode/MenuView.cs" Link="Mod/MenuView.cs" />
+    <Compile Include="../../BuildMode/MenuFilter.cs" Link="Mod/MenuFilter.cs" />
+    <Compile Include="$(MapOverlayDir)/Recent.cs" Link="MapOverlay/Recent.cs" />
+    <Compile Include="$(MapOverlayDir)/Catalogue.cs" Link="MapOverlay/Catalogue.cs" />
+    <Compile Include="$(MapOverlayDir)/HomeData.cs" Link="MapOverlay/HomeData.cs" />
+    <Compile Include="$(MapOverlayDir)/Shapes.cs" Link="MapOverlay/Shapes.cs" />
+    <Compile Include="$(MapOverlayDir)/RoofJoin.cs" Link="MapOverlay/RoofJoin.cs" />
+    <Compile Include="$(MapOverlayDir)/BuildSizes.cs" Link="MapOverlay/BuildSizes.cs" />
+    <Compile Include="$(MapOverlayDir)/MapFile.cs" Link="MapOverlay/MapFile.cs" />
+    <Compile Include="$(MapOverlayDir)/Json.cs" Link="MapOverlay/Json.cs" />
+    <Compile Include="$(MapOverlayDir)/ObjectData.cs" Link="MapOverlay/ObjectData.cs" />
+    <Compile Include="../../BuildModeSelfTest/RunWords.cs" Link="SelfTest/RunWords.cs" />
+    <Compile Include="../../BuildModeSelfTest/RunDWords.cs" Link="SelfTest/RunDWords.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- MapFile names the toolkit's ModWorldStoreVerdict: the package the mods build against. -->
+    <PackageReference Include="WobblyCWAN.ModdingToolkit" Version="$(ToolkitPackageVersion)" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+    <Reference Include="ModdingToolkit" HintPath="$(PkgWobblyCWAN_ModdingToolkit)/lib/net6.0/ModdingToolkit.dll" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

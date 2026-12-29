@@ -331,9 +331,10 @@ namespace BuildModeSelfTest
             Check("rund hung, a door over the game's thing: the wall offers a place", slot != null);
             if (slot != null)
             {
-                var at = new Vector3((float)slot.Aims[0][0], (float)slot.Aims[0][1], (float)slot.Aims[0][2]);
+                var at = RundFace(slot);
                 // From behind the wall, where the thing isn't in the way of the view.
                 yield return WallView(p, at, at + new Vector3(0f, 5f, -7f));
+                RundMeant(p, slot);
                 var before = RunaIds();
                 yield return PressHold(p, ModFlyButton.Use, 0.1f);
                 yield return Wait(1f);

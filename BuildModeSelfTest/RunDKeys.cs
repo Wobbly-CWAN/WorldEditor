@@ -257,8 +257,11 @@ namespace BuildModeSelfTest
             // A double press over a wall.
             yield return KeysFurniture(pl, "rund keys 4, a double press");
             yield return KeysLook(pl, aim);
-            yield return Tap(pl, ModFlyButton.Delete);
-            yield return Tap(pl, ModFlyButton.Delete);
+            yield return Frames(3);
+            KitProbe.FlyPress(pl, ModFlyButton.Delete);
+            yield return Frames(2);
+            KitProbe.FlyPress(pl, ModFlyButton.Delete);
+            yield return Frames(4);
             yield return Wait(1f);
             Check("rund keys 4: pressed twice at once, the wall behind the new thing stays",
                 BuildMode.HeldBy(pl) == null && RunaItem("st-keys-wall") != null, $"held {Named(BuildMode.HeldBy(pl))}, {RundSays(RunaItem("st-keys-wall"))}");
@@ -438,9 +441,10 @@ namespace BuildModeSelfTest
             if (slot == null) { Check($"rund keys 7: there's a place beside {name}", false); yield break; }
             yield return RundHold(pl, piece.Key, ready);
             if (!ready.Ok) yield break;
-            var line = new Vector3((float)slot.Aims[0][0], (float)slot.Aims[0][1], (float)slot.Aims[0][2]);
+            var line = RundFace(slot);
             yield return RundCamera(pl, line + new Vector3(0f, 5f, -7f), line, "rund keys 7");
             yield return Wait(1f);
+            RundMeant(pl, slot);
             var held = BuildMode.HeldBy(pl).GameObject.transform;
             var at = held.position;
             var rot = held.rotation;

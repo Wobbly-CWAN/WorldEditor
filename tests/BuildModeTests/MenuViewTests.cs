@@ -94,7 +94,7 @@ public class MenuViewTests
         var view = View();
         var all = view.Of(0, Catalogue.Everything, MenuView.AllGroups, default(Wanted), "", None);
         Assert.Equal(Catalogue.Categories().SelectMany(Catalogue.Tab).Select(i => i.Key), Keys(all));
-        Assert.Equal(1261 + 19, all.Cells.Count);
+        Assert.Equal(1261 + 18, all.Cells.Count);
         Assert.Empty(all.Groups);
         string gone = Catalogue.All.SelectMany(p => p.Items).First(i => !Catalogue.Offered(i.Key)).Key;
         var took = new[] { Keys(all).Last(), gone, "nothing of ours", Keys(all).First() };
@@ -126,16 +126,16 @@ public class MenuViewTests
         while (!view.Warmed && steps++ < 10000)
             if (view.Warm()) turnedOut++;
         Assert.Equal(1, turnedOut);
-        Assert.Equal((1280, 1261), (_made, _asked));
+        Assert.Equal((1279, 1261), (_made, _asked));
         var all = view.Of(0, Catalogue.Everything, MenuView.AllGroups, default(Wanted), "", None);
-        Assert.Equal((1280, 1261), (_made, _asked));
+        Assert.Equal((1279, 1261), (_made, _asked));
         Assert.True(all.Cells.Single(c => c.Key == chair.Key).Locked);
         Assert.False(view.Has(chair));
         _missing.Clear();   // a no isn't kept
         Assert.True(view.Ask(chair));
         Assert.False(view.Cell(chair).Locked);
         Assert.True(view.Has(chair));
-        Assert.Equal((1280, 1263), (_made, _asked));
+        Assert.Equal((1279, 1263), (_made, _asked));
     }
 
     [Fact]

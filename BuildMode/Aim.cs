@@ -31,6 +31,12 @@ namespace BuildModeMod
         /// <summary>How far down a standing thing of this height can be lowered, into a hill: a quarter of it, 1 to 5 m.</summary>
         internal static float LowestRaise(float height) => -Math.Max(1f, Math.Min(5f, height / 4f));
 
+        /// <summary>
+        /// Steps or a ramp go into the ground until their top is 0.2 m over where it was: it keeps its slope, so a sunk one
+        /// is a shorter one, and meets a floor that is hardly up.
+        /// </summary>
+        internal static float LowestFlight(float height) => -(height - 0.2f);
+
         private static float Longest(Bounds local) => 2f * Math.Max(local.extents.x, Math.Max(local.extents.y, local.extents.z));
 
         internal static bool IsBig(Bounds local) => Longest(local) > BigSide;

@@ -50,9 +50,12 @@ namespace BuildModeMod
         /// <summary>It gets the small cross: the tag "doesn't work", which walls and statues don't have.</summary>
         internal static bool Broken(CatalogueItem item) => (item.Tags & Catalogue.TagBit("doesn't work")) != 0;
 
+        internal const string SpawnLine = "You only see it while building.";
+
         /// <summary>One sentence, the first that fits; null when there's nothing to say.</summary>
         internal static string About(CatalogueItem item)
         {
+            if (item.Key == "spawn") return SpawnLine;
             if (Broken(item)) return Dead(item);
             if (item.Kind == 'V') return item.Looks ? null : VehicleText.DriveLine;
             return HandRules.SaysNoMission(item.Kind, item.Mission, item.OldGroup, item.OldName) ? MissionLine : null;

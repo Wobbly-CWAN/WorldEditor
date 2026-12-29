@@ -37,17 +37,42 @@ namespace BuildModeSelfTest
         }
 
         /// <summary>
-        /// Flies to where the slot is seen from the side away from <paramref name="middle"/> and above, and looks at its aim
-        /// point. Ok only when the part in the hand then stands in the slot.
+        /// Where to look for a place: the middle of what the view is measured against. Of an upright one the middle of its
+        /// lowest metre, which is all that counts of a bare one from above; of steps and ramps the ground before the edge.
+        /// </summary>
+        private static Vector3 RundFace(Slot s)
+        {
+            var faces = SlotPick.Faces(s);
+            var f = faces[faces.Length - 1];
+            return new Vector3((float)f.X, (float)(f.Flat ? f.Y : f.Y - f.Hv + 0.5), (float)f.Z);
+        }
+
+        /// <summary>Says so when the mod's own rule gives another place than the wanted one from the view that is now.</summary>
+        private void RundMeant(ModPlayer p, Slot wanted)
+        {
+            var session = BuildMode.SessionOf(p);
+            var camera = BuildMode.CameraOf(p);
+            if (session == null || camera == null || session.Slots.Key == null) return;
+            var ray = camera.Aim;
+            var seen = ModWorldObjects.Surface(ray, HandRules.MapRadius, out var hit, out var normal) ? BuildModeMod.Snapping.SightOf(ray.origin, hit, normal) : Sight.None;
+            var got = new SlotPick().Pick(RundMap().For(session.Slots.Key, session.Slots.OwnSize),
+                new[] { ray.origin.x, ray.origin.y, ray.origin.z }, new[] { ray.direction.x, ray.direction.y, ray.direction.z }, 0, seen);
+            if (!Slot.Same(got, wanted)) Info($"[rund] looking for {RundPlace(wanted)}: from here the rule gives {RundPlace(got)}");
+        }
+
+        /// <summary>
+        /// Flies to where the slot is seen from the side away from <paramref name="middle"/> and above, and looks at its
+        /// face. Ok only when the part in the hand then stands in the slot.
         /// </summary>
         private IEnumerator AimAt(ModPlayer p, Slot slot, Vector3 middle, Outcome result)
         {
             result.Ok = false;
-            var aim = new Vector3((float)slot.Aims[0][0], (float)slot.Aims[0][1], (float)slot.Aims[0][2]);
+            var aim = RundFace(slot);
             var away = Flat(aim - middle);
             if (away == Vector3.zero) away = Vector3.back;
             yield return FlyTo(p, aim + away * 5f + Vector3.up * 5f);
             yield return LookAt(p, aim);
+            RundMeant(p, slot);
             var at = RundPoint(slot.Pos);
             yield return Until(() => BuildMode.HeldBy(p) is ModWorldObject h && Vector3.Distance(h.GameObject.transform.position, at) < 0.02f, 5f, result);
             var held = BuildMode.HeldBy(p);
@@ -175,6 +200,20 @@ namespace BuildModeSelfTest
             return hue < 20f || hue > 340f ? "red" : hue > 35f && hue < 65f ? "yellow" : hue > 80f && hue < 160f ? "green" : "other";
         }
 
+        /// <summary>How many things this player's outline is round.</summary>
+        private static int RundOutlined(ModPlayer p)
+        {
+            var assembly = typeof(ModWorldObjects).Assembly;
+            var key = assembly.GetType("ModdingToolkit.GameRef")
+                .GetMethod("Key", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+                .Invoke(null, new object[] { p.GameController });
+            var world = (System.Collections.IDictionary)assembly.GetType("ModdingToolkit.InteractOutline")
+                .GetField("World", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetValue(null);
+            var shown = world.Contains(key) ? world[key] : null;
+            return shown == null ? 0 : ((System.Collections.ICollection)shown.GetType()
+                .GetField("Objects", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(shown)).Count;
+        }
+
         /// <summary>
         /// This shape in the hand: the one that came by itself when it's the right one, else B for what's there and a pick
         /// in the Build menu.
@@ -201,12 +240,14 @@ namespace BuildModeSelfTest
 
         private IEnumerator RundHold(ModPlayer p, string key, Outcome result)
         {
+            // A spawn point has no key to copy it by: it has the menu's.
+            string KeyOf(ModWorldObject o) => Overlay.MenuKey(o) ?? Overlay.CopyKey(o);
             result.Ok = false;
             var flying = new Outcome();
             yield return RundFly(p, "rund, a " + key, flying);
             if (!flying.Ok) yield break;
             var held = BuildMode.HeldBy(p);
-            if (held == null || Overlay.CopyKey(held) != key)
+            if (held == null || KeyOf(held) != key)
             {
                 if (held != null)
                 {
@@ -218,7 +259,7 @@ namespace BuildModeSelfTest
                 yield return RunaPick(p, item);
             }
             held = BuildMode.HeldBy(p);
-            result.Ok = held != null && Overlay.CopyKey(held) == key;
+            result.Ok = held != null && KeyOf(held) == key;
             if (!result.Ok) Check($"rund: a {key} is in the hand", false, Named(held));
         }
 
@@ -247,7 +288,7 @@ namespace BuildModeSelfTest
         {
             string check = $"{what}: the camera is in its place";
             var camera = BuildMode.CameraOf(p);
-            var pc = LocalPc();
+            var pc = LocalPcs()[p.LocalIndex];
             if (camera == null) { Check(check, false, RundWhy(p)); yield break; }
             float far = pc.GetPlayerCharacter() ? Vector3.Distance(from, pc.GetPlayerTransform().position) : 0f;
             if (far > 80f) { Check(check, false, $"{far:F0} m from the character, the camera is held within 80"); yield break; }
@@ -321,13 +362,13 @@ namespace BuildModeSelfTest
         }
 
         /// <summary>A record to plant: a part at a place, turned about the upright.</summary>
-        private static void RundLine(System.Text.StringBuilder to, string id, string key, Vector3 pos, float yaw, float x, float y, float z)
+        private static void RundLine(System.Text.StringBuilder to, string id, string key, Vector3 pos, float yaw, float x, float y, float z, string colour = "yellow")
         {
             var rot = Quaternion.Euler(0f, yaw, 0f);
             if (to.Length > 0) to.Append(',');
             to.Append("{\"id\":\"").Append(id).Append("\",\"kind\":\"shape\",\"key\":\"").Append(key).Append("\",\"name\":\"").Append(key)
                 .Append("\",\"pos\":[").Append(Numbers(pos.x, pos.y, pos.z)).Append("],\"rot\":[").Append(Numbers(rot.x, rot.y, rot.z, rot.w))
-                .Append("],\"size\":[").Append(Numbers(x, y, z)).Append("],\"colour\":\"yellow\"}");
+                .Append("],\"size\":[").Append(Numbers(x, y, z)).Append("],\"colour\":\"").Append(colour).Append("\"}");
         }
 
         private static void RundFloorLine(System.Text.StringBuilder to, string id, Vector3 top, float yaw = 0f, float depth = 2.25f) =>

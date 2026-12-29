@@ -20,6 +20,30 @@ namespace BuildModeMod
             return wheeled ? notch : 0f;
         }
 
+        /// <summary>A notch of the wheel in degrees: with Shift a tenth.</summary>
+        internal static float Notch(bool fine) => fine ? 0.1f : 1f;
+
+        /// <summary>
+        /// What Q or E, LT or RT asks for in this frame: a step when let go soon, a little each frame while held.
+        /// <paramref name="held"/> is for how long it has been down; below zero it has to be seen up first.
+        /// </summary>
+        internal static float Key(bool down, ref float held, float step, float aSecond, float seconds)
+        {
+            if (held < 0f)
+            {
+                if (!down) held = 0f;
+                return 0f;
+            }
+            if (down)
+            {
+                held += seconds;
+                return held > HoldAfter ? aSecond * seconds : 0f;
+            }
+            float tap = held > 0f && held <= HoldAfter ? step : 0f;
+            held = 0f;
+            return tap;
+        }
+
         /// <summary>The rings: about the line to the side (leaning forward or back), about up, about the line ahead.</summary>
         internal const int AboutSide = 1, AboutUp = 2, AboutAhead = 3;
 
@@ -50,14 +74,15 @@ namespace BuildModeMod
 
         /// <summary>
         /// The largest of the three turns from where it started, in degrees: the top to the side, ahead (back when below
-        /// zero), or round; empty under half a degree.
+        /// zero), or round; to a tenth under ten degrees, empty under a twentieth.
         /// </summary>
         internal static string Angle(float side, float ahead, float turn)
         {
             float a = Math.Abs(side), b = Math.Abs(ahead), c = Math.Abs(turn);
             float most = Math.Max(a, Math.Max(b, c));
-            if (most < 0.5f) return "";
-            string degrees = ((int)Math.Round(most)).ToString(CultureInfo.InvariantCulture) + "\u00B0 ";
+            if (most < 0.05f) return "";
+            string degrees = (most < 9.95f ? most.ToString("0.0", CultureInfo.InvariantCulture)
+                : ((int)Math.Round(most)).ToString(CultureInfo.InvariantCulture)) + "\u00B0 ";
             return degrees + (a == most ? "to the side" : b == most ? ahead > 0f ? "forward" : "back" : "turned");
         }
 

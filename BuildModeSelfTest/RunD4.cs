@@ -202,7 +202,7 @@ namespace BuildModeSelfTest
         /// <summary>The player is on keyboard and mouse, and neither the hint bar's line nor the banner names a pad button.</summary>
         private void RundNoPadWords(ModPlayer p, string what)
         {
-            var last = LocalPc().GetPlayerControllerInputManager()?.GetRewiredPlayer()?.controllers.GetLastActiveController();
+            var last = BuildModeMod.Again.LastActive(LocalPc().GetPlayerControllerInputManager()?.GetRewiredPlayer());
             Check($"{what}: the player is on keyboard and mouse", last == null || last.type != Rewired.ControllerType.Joystick, last?.type.ToString() ?? "no input yet");
             var lines = new[] { RundTitle(p), NotifyText(LocalPc(), "Upper center") ?? "" };
             var pad = lines.Where(l => System.Text.RegularExpressions.Regex.IsMatch(l, @"\b(D-pad|LB|RB|LT|RT|bumper|trigger|stick|Hold A|Press A|Press B)\b",

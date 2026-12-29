@@ -1,6 +1,6 @@
 // Run D: slice 8 in the game, its own launch (Only = rund), in a world
 // the run makes new and behind the spawn gate (RunWords). Words: mods:both or mods:build say which mods the launch
-// installs, s:N names a section (RunDWords; s:7b, s:mark, s:pose, s:lamps, s:win, s:walls, s:doors, s:hung, s:doorsfix, s:hungfix, s:btnprobe, s:winleft, s:roofs, s:roofsa, s:roofsb, s:roofsc, s:buttons, s:buttons2, s:buttonsfix, s:buttonsfix2, s:buttonsfix3, s:buttonsfix4 and s:keys besides). Pictures are named rund-<sheet>-<label> for tools/sheet-rund.py.
+// installs, s:N names a section (RunDWords; s:7b, s:mark, s:pose, s:lamps, s:win, s:walls, s:doors, s:hung, s:doorsfix, s:hungfix, s:btnprobe, s:winleft, s:roofs, s:roofsa, s:roofsb, s:roofsc, s:buttons, s:buttons2, s:buttonsfix, s:buttonsfix2, s:buttonsfix3, s:buttonsfix4, s:keys, s:near, s:nearcost, s:again, s:grass and s:storey besides). Pictures are named rund-<sheet>-<label> for tools/sheet-rund.py.
 // The launch with Map Editor only is RunDMap.cs.
 using System;
 using System.Collections;
@@ -80,6 +80,48 @@ namespace BuildModeSelfTest
                     yield return RundSection(RundWindowNumber, RundWinThreeSection(), 300f, "the Build window, three players");
                     yield return RundWindowRestore();
                     yield return RundAfter(RundWindowNumber);
+                }
+                if (RunDWords.RunsRamp(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundRampSection(), 1300f, "ramps, fine tuning, spawn points");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsNear(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundNearSection(), 1200f, "which place wins");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsCopyAgain(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundAgainSection(), 900f, "Copy and the last thing again");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsLink(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundLinkSection(), 900f, "linking buttons");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsStorey(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundStoreySection(), 600f, "walls under an upper floor");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsGrass(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundGrassSection(), 900f, "grass under floors");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsRampRest(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundRampRest(), 1500f, "what the ramp run left");
+                    yield return RundAfter(RundKeysNumber);
                 }
                 if (RunDWords.RunsKeys(Words))
                 {

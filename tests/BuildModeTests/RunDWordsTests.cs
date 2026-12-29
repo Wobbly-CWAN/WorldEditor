@@ -256,6 +256,51 @@ public class RunDWordsTests
     }
 
     [Fact]
+    public void TheLinkRunIsAWordOfItsOwnAndRunsOnlyWhenNamed()
+    {
+        var words = new[] { "rund", "s:link" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsLink(words));
+        Assert.False(RunDWords.RunsButtons(words));
+        Assert.False(RunDWords.RunsLink(new[] { "rund" }));
+    }
+
+    [Fact]
+    public void TheGrassRunIsAWordOfItsOwnAndRunsOnlyWhenNamed()
+    {
+        var words = new[] { "rund", "s:grass" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsGrass(words));
+        Assert.False(RunDWords.RunsButtons(words));
+        Assert.False(RunDWords.RunsGrass(new[] { "rund" }));
+    }
+
+    [Fact]
+    public void TheStoreyRunIsAWordOfItsOwnAndRunsOnlyWhenNamed()
+    {
+        var words = new[] { "rund", "s:storey" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsStorey(words));
+        Assert.False(RunDWords.RunsGrass(words));
+        Assert.False(RunDWords.RunsStorey(new[] { "rund" }));
+    }
+
+    [Fact]
+    public void TheNearCostAloneRunsTheNearSectionWithItsCostPartOnly()
+    {
+        var words = new[] { "rund", "s:nearcost" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsNear(words));
+        Assert.True(RunDWords.OnlyNearCost(words));
+        Assert.False(RunDWords.OnlyNearCost(new[] { "rund", "s:near" }));
+        Assert.False(RunDWords.OnlyNearCost(new[] { "rund", "s:near", "s:nearcost" }));
+    }
+
+    [Fact]
     public void TheSecondButtonsFixRunIsAWordOfItsOwn()
     {
         var words = new[] { "rund", "s:buttonsfix2" };

@@ -125,6 +125,7 @@ namespace BuildModeMod
                 case "roof.tile": return LooseWay.Hangs;
                 case "stairs":
                 case "steps":
+                case "ramp":
                 case "rail": return LooseWay.AsToday;
                 default: return LooseWay.NotAPart;
             }
@@ -177,6 +178,25 @@ namespace BuildModeMod
 
         /// <summary>One that lays rows is put down, in a slot, when A is let go; everything else at the press.</summary>
         internal static bool PutsAtPress(string key, bool inSlot) => !(inSlot && LaysRows(key));
+
+        /// <summary>
+        /// Whether Raise and Lower take it off the place it's in: our own parts but floors and roofs, where nothing would be
+        /// swapped. The game's own turn round there.
+        /// </summary>
+        internal static bool Lifts(string key, bool piece, bool swaps) =>
+            !piece && !swaps && key != "floor" && key != "roof" && key != "roof.tile";
+
+        /// <summary>
+        /// How far over its place it is after <paramref name="by"/> presses, as far down and up as anything carried. Another
+        /// place, and one that doesn't lift, starts at 0.
+        /// </summary>
+        internal static float Lifted(float was, bool samePlace, bool lifts, int by)
+        {
+            if (!lifts) return 0f;
+            float from = samePlace ? was : 0f;
+            // Rounded, so that back in its place is exactly 0.
+            return by == 0 ? from : (float)Math.Round(Aim.Raised(from, by, Aim.MinRaise), 2);
+        }
 
         /// <summary>The first reason there is.</summary>
         internal static string FirstReason(string slot, string ground, string spot, string sea) => slot ?? ground ?? spot ?? sea;

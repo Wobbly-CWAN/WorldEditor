@@ -10,7 +10,11 @@ namespace BuildModeMod
 {
     [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
     [BepInDependency(ModdingToolkitPlugin.PluginGuid, MyPluginInfo.TOOLKIT_MIN)]
-    [BepInDependency("cwan.mapoverlay")]
+#if IL2CPP
+    [BepInDependency("cwan.mapoverlay", ">=0.2.0")]   // BepInEx 6 reads a plain version as exactly that one
+#else
+    [BepInDependency("cwan.mapoverlay", "0.2.0")]
+#endif
     [TestedGameVersions("1.2.0.0")]
     public class Plugin : ToolkitMod
     {

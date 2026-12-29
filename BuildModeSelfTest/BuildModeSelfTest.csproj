@@ -25,6 +25,8 @@
     <Reference Include="MapOverlay" HintPath="$(MapOverlayDir)/bin/Release/$(TargetFramework)/MapOverlay.dll" Private="false" />
     <ProjectReference Include="../BuildMode/BuildMode.csproj" Private="false" />
     <GameReference Include="Game;Utils;HawkNetworking;Rewired_Core;UnityEngine.UI;Unity.TextMeshPro;Unity.Addressables;Unity.ResourceManager;SimpleLUT" />
+    <!-- RunDGrass.cs reads the plants' lists back. -->
+    <GameReference Include="VisualDesignCafe.Rendering.Instancing" />
     <EmbeddedResource Include="$(CatalogueIds)" LogicalName="BuildModeSelfTest.catalogue-ids.tsv" Condition="Exists('$(CatalogueIds)')" />
     <EmbeddedResource Include="$(World5File)" LogicalName="BuildModeSelfTest.world5.wobblymap" Condition="Exists('$(World5File)')" />
   </ItemGroup>

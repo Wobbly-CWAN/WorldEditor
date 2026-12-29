@@ -97,9 +97,14 @@ namespace BuildModeMod
             }
             var next = BuildMode.NextOf(s, held);
             s.Press.Start(HoldA.WindowLimit);
+            var leaving = Again.Leaving(s, held, rotation, true);
             string no = Overlay.PutHung(held, position, rotation, BuildMode.Idle, s.Player);
             if (no != null) BuildMode.Say(s.Player, no);
-            else BuildMode.HasPut(s, next, held);
+            else
+            {
+                Again.Keep(s.Player, leaving);
+                BuildMode.HasPut(s, next, held);
+            }
         }
 
         private static Vec From(Vector3 v) => new Vec(v.x, v.y, v.z);

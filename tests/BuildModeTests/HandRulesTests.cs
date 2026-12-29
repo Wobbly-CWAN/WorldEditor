@@ -52,6 +52,56 @@ public class HandRulesTests
         Assert.Contains("if (down) s.Raise = HandRules.Stopped(s.Raise, st.Stop);", source);
     }
 
+    [Fact]
+    public void OneInItsPlaceGoesUpAndDownByTenCentimetresWithinTheLimits()
+    {
+        float up = 0f;
+        for (int i = 0; i < 3; i++) up = HandRules.Lifted(up, true, true, 1);
+        Assert.Equal(0.3f, up);
+        for (int i = 0; i < 3; i++) up = HandRules.Lifted(up, true, true, -1);
+        Assert.Equal(0f, up);
+        for (int i = 0; i < 80; i++) up = HandRules.Lifted(up, true, true, 1);
+        Assert.Equal(5f, up);
+        for (int i = 0; i < 80; i++) up = HandRules.Lifted(up, true, true, -1);
+        Assert.Equal(-1f, up);
+        Assert.Equal(-1f, HandRules.Lifted(up, true, true, 0));
+    }
+
+    [Fact]
+    public void AnotherPlaceStartsAtItsNormalHeight()
+    {
+        Assert.Equal(0f, HandRules.Lifted(0.4f, false, true, 0));
+        Assert.Equal(0.1f, HandRules.Lifted(0.4f, false, true, 1));
+        Assert.Equal(0f, HandRules.Lifted(0.4f, true, false, 0));
+    }
+
+    [Theory]
+    [InlineData("wall", false, false, true)]
+    [InlineData("wall.window", false, false, true)]
+    [InlineData("wall.door", false, false, true)]
+    [InlineData("rail", false, false, true)]
+    [InlineData("stairs", false, false, true)]
+    [InlineData("steps", false, false, true)]
+    [InlineData("ramp", false, false, true)]
+    [InlineData("wall", false, true, false)]   // something would be swapped there
+    [InlineData("wall", true, false, false)]   // one of the game's
+    [InlineData("floor", false, false, false)]
+    [InlineData("roof", false, false, false)]
+    [InlineData("roof.tile", false, false, false)]
+    public void OursInAFreePlaceLiftButNotFloorsAndRoofs(string key, bool piece, bool swaps, bool lifts) =>
+        Assert.Equal(lifts, HandRules.Lifts(key, piece, swaps));
+
+    // A new piece: the hand's state goes, its height with it.
+    [Fact]
+    public void ANewPieceStartsAtItsNormalHeight()
+    {
+        string source = System.IO.File.ReadAllText(System.IO.Path.Combine(Here(), "..", "..", "BuildMode", "Snapping.cs"));
+        int forget = source.IndexOf("internal void Forget()", System.StringComparison.Ordinal);
+        Assert.Contains("Lifted = 0f;", source.Substring(forget, source.IndexOf("internal void Quiet()", System.StringComparison.Ordinal) - forget));
+        Assert.Contains("slot.Taken != null || slot.Replaces != null);", source);
+        Assert.Contains("PutFree(s, goes, turned, Overlay.FloorAt(slot)", source);
+    }
+
     [Theory]
     [InlineData('L', true, "Museum", "Cave Jade", true)]
     [InlineData('L', false, "Museum", "Cave Jade", false)]
@@ -187,7 +237,7 @@ public class HandRulesTests
     [InlineData("deck.pool", "NotAPart")]
     [InlineData("spawn", "NotAPart")]
     [InlineData("kit.house", "NotAPart")]
-    [InlineData("ramp", "NotAPart")]
+    [InlineData("ramp", "AsToday")]
     [InlineData(null, "NotAPart")]
     public void WhatEachPartDoesAwayFromASlot(string key, string way) => Assert.Equal(way, HandRules.WayOf(key).ToString());
 

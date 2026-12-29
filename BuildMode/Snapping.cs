@@ -11,6 +11,7 @@ namespace BuildModeMod
     internal static class Snapping
     {
         private const float MapReach = 8f;   // where the map is made round when the view hits nothing
+        private const float FacesUp = 0.7f;   // a hit whose normal points up this much is a floor or the ground
         private const float LinesMoved = 1f, RowReach = 40f;
         // How far down the wheel's order to look for places to draw, and how much wider than its wall a door's stroke is.
         private const int LinesAsked = 12;
@@ -37,6 +38,7 @@ namespace BuildModeMod
             internal float[] OwnSize;   // as it was taken or picked up
             internal Vector3? Old;   // where a picked up part stood
             internal SlotPick Pick = new SlotPick();
+            internal Sight Seen = Sight.None;   // what the view hit this frame
             internal HouseMap Map;
             internal Vector3 Middle;
             internal int Made;
@@ -53,6 +55,7 @@ namespace BuildModeMod
             internal readonly Dictionary<(int, int, int, int, SlotKind, int, int, int, bool), Answer> Answers = new Dictionary<(int, int, int, int, SlotKind, int, int, int, bool), Answer>();
             internal int StepUp;   // of the floor's slot shown, asked for with the raise buttons
             internal Slot StepSlot;
+            internal float Lifted;   // over the place shown, asked for with the raise buttons
             internal float Stop = float.MinValue;   // the raise at which the ground stopped a loose floor
             internal bool Hung;   // it was on a wall the last frame
             internal float Roll, TurnSeen;   // degrees it's turned on the wall or ceiling, and the hand's turn then
@@ -121,6 +124,7 @@ namespace BuildModeMod
                 StepUp = 0;
                 Flip = false;
                 StepSlot = null;
+                Lifted = 0f;
                 Hung = false;
                 Roll = 0f;
                 Shown = null;
@@ -145,6 +149,8 @@ namespace BuildModeMod
         private static readonly ModHint[] WallFloorHints = Hints(false, true, true), PlainWallFloorHints = Hints(false, false, true);
         // One of the game's in its place: Raise and Lower turn it round.
         private static readonly ModHint[] TurnHints = Hints(false, true, true, "Turn round"), PlainTurnHints = Hints(false, false, true, "Turn round");
+        // One of ours in a free place: Raise and Lower lift it.
+        private static readonly ModHint[] LiftHints = Hints(false, true, true, "Up, down"), PlainLiftHints = Hints(false, false, true, "Up, down");
         private static readonly ModHint[] RowHints = { new ModHint(ModFlyButton.Use, "Put down"), new ModHint(ModFlyButton.Back, "Cancel") };
 
         private static ModHint[] Hints(bool floor, bool colour, bool step = false, string up = "Step up")
@@ -200,7 +206,7 @@ namespace BuildModeMod
         /// One frame of a held part. False when it's to be carried as anything else is: it has no slots, or none is in reach
         /// and it may stand anywhere.
         /// </summary>
-        internal static bool Step(BuildMode.Session s, bool rightBlocked)
+        internal static bool Step(BuildMode.Session s, bool rightBlocked, bool leftBlocked)
         {
             var st = s.Slots;
             st.Quiet();
@@ -208,12 +214,14 @@ namespace BuildModeMod
             if (way == LooseWay.NotAPart) return false;
             var camera = s.Camera;
             var aim = camera.Aim;
-            Vector3 middle = ModWorldObjects.Surface(aim, HandRules.MapRadius, out var hit, out _) ? hit : aim.origin + aim.direction * MapReach;
+            bool solid = ModWorldObjects.Surface(aim, HandRules.MapRadius, out var hit, out var normal);
+            Vector3 middle = solid ? hit : aim.origin + aim.direction * MapReach;
+            st.Seen = solid ? SightOf(aim.origin, hit, normal) : Sight.None;
             if (MapFor(s, middle) == null) return true;   // it hangs still for this frame
 
             int step = st.Start != null || camera.WheelFine ? 0
                 : HandRules.PlaceStep(camera.Pressed(ModFlyButton.TurnLeft), camera.Pressed(ModFlyButton.TurnRight) && !rightBlocked);
-            Slot slot = st.Start ?? st.Pick.Pick(st.Map.For(st.Key, st.OwnSize), Floats(aim.origin), Floats(aim.direction), step);
+            Slot slot = st.Start ?? st.Pick.Pick(st.Map.For(st.Key, st.OwnSize), Floats(aim.origin), Floats(aim.direction), step, st.Seen);
             if (step != 0) st.LinesOld = true;
             bool colouring = ColourWindow.IsOpen(s.Player);
             if (slot != null)
@@ -221,7 +229,7 @@ namespace BuildModeMod
                 if (step != 0) s.CameByItself = false;
                 InSlot(s, slot, colouring);
             }
-            else if (way != LooseWay.AsToday) Loose(s, way, rightBlocked, colouring);
+            else if (way != LooseWay.AsToday) Loose(s, way, rightBlocked, leftBlocked, colouring);
             else if (!colouring && st.OwnSize != null) s.Held = Overlay.Resize(s.Held, st.OwnSize);
             if (st.Map != null) ShowLines(s, middle, slot);   // put down this frame: the map went with the hand
             return slot != null || way != LooseWay.AsToday;
@@ -244,6 +252,10 @@ namespace BuildModeMod
             return st.Map;
         }
 
+        /// <summary>A hit of the view from there as the picking of a place takes it.</summary>
+        internal static Sight SightOf(Vector3 from, Vector3 hit, Vector3 normal) =>
+            new Sight { Far = (hit - from).magnitude, X = hit.x, Y = hit.y, Z = hit.z, Flat = normal.y > FacesUp };
+
         private static float[] Floats(Vector3 v) => new[] { v.x, v.y, v.z };
         private static Vector3 At(float[] p) => new Vector3(p[0], p[1], p[2]);
         private static Quaternion Turned(float[] q) => new Quaternion(q[0], q[1], q[2], q[3]);
@@ -253,7 +265,7 @@ namespace BuildModeMod
             var size = (float[])slot.Size.Clone();
             if (slot.Kind == SlotKind.Foundation) size[1] = answer.Depth;
             else if (st.Key == "rail" && st.OwnSize != null) size[1] = st.OwnSize[1];   // a fence keeps its height
-            else if (slot.Kind == SlotKind.Garden) Overlay.GardenSize(slot, size);
+            else if (slot.Kind == SlotKind.Garden) Overlay.GardenSize(slot, st.Key, size);
             return size;
         }
 
@@ -333,7 +345,8 @@ namespace BuildModeMod
         {
             var st = s.Slots;
             var camera = s.Camera;
-            if (!Slot.Same(slot, st.StepSlot))
+            bool samePlace = Slot.Same(slot, st.StepSlot);
+            if (!samePlace)
             {
                 if (st.Flip) st.Answers.Clear();
                 st.Flip = false;
@@ -362,8 +375,20 @@ namespace BuildModeMod
                 s.CameByItself = false;
                 ground = Ground(st, slot);
             }
+            bool lifts = HandRules.Lifts(st.Key, st.Piece, slot.Taken != null || slot.Replaces != null);
+            int notch = !lifts || colouring ? 0 : camera.Pressed(ModFlyButton.Raise) ? 1 : camera.Pressed(ModFlyButton.Lower) ? -1 : 0;
+            st.Lifted = HandRules.Lifted(st.Lifted, samePlace, lifts, notch);
+            if (notch != 0) s.CameByItself = false;
             if (!colouring && !st.Piece) s.Held = Overlay.Resize(s.Held, SizeIn(st, slot, ground));
             var answer = Ask(s, slot);
+            var up = Vector3.up * st.Lifted;
+            if (st.Lifted != 0f)
+            {
+                // Off its place, the spot and the sea are asked where it is, each frame; the kept answers are the place's.
+                Pose(st, slot, Place(slot, answer) + up, out var there, out var its);
+                answer.Spot = Spot(s.Held, there, its);
+                answer.Sea = Overlay.SeaProblem(s.Held, there, its);
+            }
             string reason = Reason(slot, answer);
             var held = st.Start != null ? s.Event : HoldEvent.None;
             // A floor against a wall on the ground has no plate to go along; a roof tile needs none.
@@ -378,8 +403,9 @@ namespace BuildModeMod
                 : steps ? s.Colourable ? StepHints : PlainStepHints
                 : HandRules.LaysRows(st.Key) ? s.Colourable ? FloorHints : PlainFloorHints
                 : turns ? s.Colourable ? TurnHints : PlainTurnHints
+                : lifts ? s.Colourable ? LiftHints : PlainLiftHints
                 : s.Colourable ? PartHints : PlainPartHints;
-            Pose(st, slot, Place(slot, answer), out var goes, out var turned);
+            Pose(st, slot, Place(slot, answer) + up, out var goes, out var turned);
             BuildMode.Ease(s, goes, turned);
             st.Over = reason == null && (slot.Taken != null || slot.Replaces != null) ? slot : null;
             // Refused: the lone tile, and its neighbours as they were.
@@ -400,6 +426,12 @@ namespace BuildModeMod
                 if (reason != null)
                 {
                     BuildMode.Say(s.Player, HandRules.Banner(st.Why, reason));
+                    return;
+                }
+                if (st.Lifted != 0f)
+                {
+                    // PutIn takes a part into its place only: this one is put where it shows, and names the floor it goes with.
+                    PutFree(s, goes, turned, Overlay.FloorAt(slot), slot.Kind == SlotKind.Line ? st.OwnSize : null);
                     return;
                 }
                 bool atPress = HandRules.PutsAtPress(st.Key, true);
@@ -463,18 +495,24 @@ namespace BuildModeMod
             // The next one comes in its own size, not in the gap's that this one closes.
             if (next != null && slot.Kind == SlotKind.Line && s.Slots.OwnSize != null) next.Size = s.Slots.OwnSize;
             float lift = slot.Kind == SlotKind.Foundation ? Ground(s.Slots, slot).Lift : 0f;
+            Pose(s.Slots, slot, Place(slot, Ground(s.Slots, slot)), out _, out var turned);
+            var leaving = Again.Leaving(s, held, turned, true, slot.Kind == SlotKind.Line ? s.Slots.OwnSize : null);
             string no = row == null ? Overlay.PutIn(held, slot, lift, s.Slots.Flip, BuildMode.Idle, s.Player)
                 : Overlay.PutRow(held, row, lift, BuildMode.Idle, s.Player);
             if (no != null) BuildMode.Say(s.Player, no);
-            else BuildMode.HasPut(s, next, held);
+            else
+            {
+                Again.Keep(s.Player, leaving);
+                BuildMode.HasPut(s, next, held);
+            }
         }
 
         // No slot in reach: a floor and a wall stand on the ground, a roof hangs at the aim.
-        private static void Loose(BuildMode.Session s, LooseWay way, bool rightBlocked, bool colouring)
+        private static void Loose(BuildMode.Session s, LooseWay way, bool rightBlocked, bool leftBlocked, bool colouring)
         {
             var st = s.Slots;
             var camera = s.Camera;
-            BuildMode.Turning(s, ModFlyButton.TurnLeft, -1f);
+            if (!leftBlocked) BuildMode.Turning(s, ModFlyButton.TurnLeft, -1f);
             if (!rightBlocked) BuildMode.Turning(s, ModFlyButton.TurnRight, 1f);
             bool up = camera.Pressed(ModFlyButton.Raise), down = camera.Pressed(ModFlyButton.Lower);
             if (up || down) s.Raise = HandRules.Stopped(s.Raise, st.Stop);   // from what showed
@@ -542,15 +580,22 @@ namespace BuildModeMod
         }
 
         // Not Overlay.Move: that keeps the depth the record had, and a floor's depth goes with its ground.
-        internal static void PutFree(BuildMode.Session s, Vector3 position, Quaternion rotation)
+        // floor: the one it goes with, null for none. own: the next one's size, where this one took a place's.
+        internal static void PutFree(BuildMode.Session s, Vector3 position, Quaternion rotation, string floor = null, float[] own = null)
         {
             var held = s.Held;
             var next = BuildMode.NextOf(s, held);
-            var one = new[] { new Placing { Live = held, Pos = position, Rot = rotation, Size = Overlay.ShapeSize(held), ClearWith = true } };
+            if (next != null && own != null) next.Size = own;
+            var one = new[] { new Placing { Live = held, Pos = position, Rot = rotation, Size = Overlay.ShapeSize(held), With = floor, ClearWith = true } };
             s.Press.Start(HoldA.WindowLimit);
+            var leaving = Again.Leaving(s, held, rotation, true, own);
             string no = Overlay.PlaceAll(one, Overlay.NameOf(held) + " put down", BuildMode.Idle, s.Player);
             if (no != null) BuildMode.Say(s.Player, no);
-            else BuildMode.HasPut(s, next, held);
+            else
+            {
+                Again.Keep(s.Player, leaving);
+                BuildMode.HasPut(s, next, held);
+            }
         }
 
         internal static Color Colour(SlotLook look) => look == SlotLook.Refused ? Refused : look == SlotLook.TakesPlace ? TakesPlace : Free;
@@ -601,8 +646,9 @@ namespace BuildModeMod
             Func<Slot, double> cost;
             if (chosen != null)
             {
-                round = st.Pick.Others(slots, from, way, LinesAsked, candidates);
-                cost = slot => SlotPick.Cost(slot, from, way[0], way[1], way[2]);
+                var seen = st.Seen;
+                round = st.Pick.Others(slots, from, way, LinesAsked, seen, candidates);
+                cost = slot => SlotPick.RoundCost(slot, from, way[0], way[1], way[2], seen);
             }
             else
             {

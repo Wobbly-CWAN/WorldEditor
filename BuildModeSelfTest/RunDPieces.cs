@@ -44,8 +44,9 @@ namespace BuildModeSelfTest
             var ready = new Outcome();
             yield return RundHold(p, key, ready);
             if (!ready.Ok) yield break;
-            var aim = new Vector3((float)slot.Aims[0][0], (float)slot.Aims[0][1], (float)slot.Aims[0][2]);
+            var aim = RundFace(slot);
             yield return WallView(p, aim, aim + new Vector3(0f, 5f, -7f));
+            RundMeant(p, slot);
             if (turned)
             {
                 yield return Tap(p, ModFlyButton.Raise);

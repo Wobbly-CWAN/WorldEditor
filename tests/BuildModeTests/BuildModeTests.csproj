@@ -17,6 +17,8 @@
     <Compile Include="../../BuildMode/Aim.cs" Link="Mod/Aim.cs" />
     <Compile Include="../../BuildMode/VehicleText.cs" Link="Mod/VehicleText.cs" />
     <Compile Include="../../BuildMode/Presses.cs" Link="Mod/Presses.cs" />
+    <Compile Include="../../BuildMode/AgainRules.cs" Link="Mod/AgainRules.cs" />
+    <Compile Include="../../BuildMode/LinkText.cs" Link="Mod/LinkText.cs" />
     <Compile Include="../../BuildMode/HandRules.cs" Link="Mod/HandRules.cs" />
     <Compile Include="../../BuildMode/TuneRules.cs" Link="Mod/TuneRules.cs" />
     <Compile Include="../../BuildMode/BuildingRules.cs" Link="Mod/BuildingRules.cs" />
@@ -34,6 +36,7 @@
     <Compile Include="$(MapOverlayDir)/ObjectData.cs" Link="MapOverlay/ObjectData.cs" />
     <Compile Include="../../BuildModeSelfTest/RunWords.cs" Link="SelfTest/RunWords.cs" />
     <Compile Include="../../BuildModeSelfTest/RunDWords.cs" Link="SelfTest/RunDWords.cs" />
+    <Compile Include="../../BuildModeSelfTest/ItemList.cs" Link="SelfTest/ItemList.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -331,8 +331,7 @@ namespace BuildModeSelfTest
             var record = "{\"id\":\"st-unmatched\",\"kind\":\"worldprop\",\"key\":\"" + DrawersId + "\",\"name\":\"Drawers 3\",\"scene\":\"" + scene
                 + "\",\"at\":[" + string.Join(",", new[] { at.x, at.y, at.z }.Select(v => v.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).ToArray())
                 + "],\"atRot\":[0,0,0,1],\"deleted\":true}";
-            int end = text.LastIndexOf(']');
-            bool saved = end > 0 && _store.Save(text.Substring(0, end) + "," + record + text.Substring(end));
+            bool saved = _store.Save(WithRecords(text, new System.Text.StringBuilder(record)));
             _store.Flush();
             StoreDo("UnloadNow");
             StoreDo("LoadNow");

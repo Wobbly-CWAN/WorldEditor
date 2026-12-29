@@ -8,6 +8,13 @@ namespace BuildModeTests
 {
     public class AimTests
     {
+        [Fact]
+        public void LowestOfARamp()
+        {
+            Assert.Equal(-1.6f, Aim.LowestFlight(1.8f), 3);
+            Assert.Equal(-2.1f, Aim.LowestFlight(2.3f), 3);
+        }
+
         private static readonly Quaternion Straight = new Quaternion(0f, 0f, 0f, 1f);
         private static readonly Quaternion QuarterTurn = new Quaternion(0f, (float)Math.Sin(Math.PI / 4), 0f, (float)Math.Cos(Math.PI / 4));
 

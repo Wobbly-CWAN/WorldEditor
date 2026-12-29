@@ -11,6 +11,7 @@ namespace BuildModeMod
     internal static class FineTune
     {
         internal const string PositionLabel = "Fine tune position", RotationLabel = "Fine tune rotation", DoneLabel = "Done";
+        internal const string SameHeightLine = "It stays at this height.";
         internal const string PhysicsLine = "Physics is off now, so it stays like this.";
 
         /// <summary>One player's fine tuning.</summary>
@@ -22,6 +23,7 @@ namespace BuildModeMod
             internal bool WantTurn;
             internal Tune Tune;
             internal bool Turning, Armed;
+            internal float Low, High;   // how long Q and E, or LT and RT, have been down: TuneRules.Key
             internal int Used;   // the arrow or ring last moved along or about: TuneRules.Strongest
             internal readonly List<Slot> WasHere = new List<Slot>();
 
@@ -31,13 +33,15 @@ namespace BuildModeMod
         private static readonly ModHint[] Slide = Position(true), SlideLevel = Position(false);
         private static readonly ModHint[] LeanHints =
         {
-            new ModHint(ModFlyButton.Use, "Keep"), ModHint.Move("Lean"), new ModHint(ModFlyButton.TurnLeft, ""),
+            new ModHint(ModFlyButton.Use, "Keep"), ModHint.Move("Lean"), new ModHint(ModFlyButton.FlyDown, ""),
+            new ModHint(ModFlyButton.FlyUp, ""), new ModHint(ModFlyButton.TurnLeft, ""),
             new ModHint(ModFlyButton.TurnRight, "Turn"), ModHint.Arrows("One degree"), new ModHint(ModFlyButton.Extra2, "Straighten"),
             new ModHint(ModFlyButton.Extra1, "Position"), new ModHint(ModFlyButton.Back, "Put it back"), BuildMode.D,
         };
         private static readonly ModHint[] TurnHints =
         {
-            new ModHint(ModFlyButton.Use, "Keep"), new ModHint(ModFlyButton.TurnLeft, ""), new ModHint(ModFlyButton.TurnRight, "Turn"),
+            new ModHint(ModFlyButton.Use, "Keep"), new ModHint(ModFlyButton.FlyDown, ""), new ModHint(ModFlyButton.FlyUp, ""),
+            new ModHint(ModFlyButton.TurnLeft, ""), new ModHint(ModFlyButton.TurnRight, "Turn"),
             new ModHint(ModFlyButton.Extra1, "Position"), new ModHint(ModFlyButton.Back, "Put it back"), BuildMode.D,
         };
         private static readonly ModHint[] ChooseNext =
@@ -165,6 +169,7 @@ namespace BuildModeMod
             state.Turning = state.WantTurn;
             state.Armed = true;
             state.Used = 0;
+            state.Low = state.High = -1f;
             state.WasHere.Clear();
             state.WasHere.Add(Footprint(tune.Start, tune.StartRotation, o.LocalBox));
             if (loose) BuildMode.Say(s.Player, PhysicsLine);
@@ -220,6 +225,7 @@ namespace BuildModeMod
             {
                 state.Turning = !state.Turning;
                 state.Used = 0;
+                state.Low = state.High = -1f;
             }
             Move(s);
             Arrows(s);
@@ -245,9 +251,11 @@ namespace BuildModeMod
             {
                 if (stick.x != 0f || stick.z != 0f) { position = Tuning.Slide(position, view, stick.x, stick.z, seconds); moved = true; }
                 if (arrow.x != 0 || arrow.y != 0) { position = Tuning.Nudge(position, rotation, view, arrow); moved = true; }
-                float up = Held(camera, ModFlyButton.FlyUp, Tuning.Step, Tuning.LiftSpeed, 0f)
-                    - Held(camera, ModFlyButton.FlyDown, Tuning.Step, Tuning.LiftSpeed, 0f);
-                if (up != 0f && tune.Allows.Position == TuneShift.Free) { position.y += up; moved = true; }
+                bool stays = tune.Allows.Position != TuneShift.Free;
+                if (stays && (state.Low == 0f && Down(camera, ModFlyButton.FlyDown) || state.High == 0f && Down(camera, ModFlyButton.FlyUp)))
+                    BuildMode.Say(s.Player, SameHeightLine);
+                float up = UpDown(state, camera, Tuning.Step, Tuning.LiftSpeed);
+                if (up != 0f && !stays) { position.y += up; moved = true; }
                 if (moved)
                 {
                     Sides(rotation, view, out var right, out var ahead);
@@ -276,8 +284,11 @@ namespace BuildModeMod
                     moved = true;
                 }
             }
-            float turn = Held(camera, ModFlyButton.TurnRight, Tuning.StepTurn, Tuning.TurnSpeed, WheelTurn)
-                - Held(camera, ModFlyButton.TurnLeft, Tuning.StepTurn, Tuning.TurnSpeed, WheelTurn);
+            float notch = TuneRules.Notch(camera.WheelFine);
+            float turn = Held(camera, ModFlyButton.TurnRight, Tuning.StepTurn, Tuning.TurnSpeed, notch)
+                - Held(camera, ModFlyButton.TurnLeft, Tuning.StepTurn, Tuning.TurnSpeed, notch);
+            // In Rotation Q turns left and E right, as the wheel down and up.
+            if (state.Turning) turn += UpDown(state, camera, Tuning.StepTurn, Tuning.TurnSpeed);
             if (turn != 0f)
             {
                 rotation = Tuning.TurnBy(rotation, turn);
@@ -325,7 +336,16 @@ namespace BuildModeMod
             if (state.Used == -2) Arrow(Vector3.down, tall, -2, Gizmo.Green);
         }
 
-        private const float WheelTurn = 5f;
+        // On a keyboard Q and E are movement, not buttons of the fly camera: only a pad's triggers press FlyDown and FlyUp.
+        private static bool Down(ModFlyCamera camera, ModFlyButton button)
+        {
+            float way = button == ModFlyButton.FlyUp ? 1f : -1f;
+            return camera.MoveInput.y * way > 0.5f || camera.Pressed(button) || camera.HeldFor(button) > 0f;
+        }
+
+        private static float UpDown(State state, ModFlyCamera camera, float step, float aSecond) =>
+            TuneRules.Key(Down(camera, ModFlyButton.FlyUp), ref state.High, step, aSecond, Time.deltaTime)
+            - TuneRules.Key(Down(camera, ModFlyButton.FlyDown), ref state.Low, step, aSecond, Time.deltaTime);
 
         private static float Held(ModFlyCamera camera, ModFlyButton button, float step, float aSecond, float notch) =>
             TuneRules.Amount(camera.Tapped(button), camera.HeldFor(button), camera.Wheeled(button), step, aSecond, notch, Time.deltaTime);

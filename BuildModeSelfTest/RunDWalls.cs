@@ -79,10 +79,11 @@ namespace BuildModeSelfTest
             yield return RundHold(p, key, ready);
             if (!ready.Ok) yield break;
             var spot = RundPoint(slot.Pos);
-            var aim = new Vector3((float)slot.Aims[0][0], (float)slot.Aims[0][1], (float)slot.Aims[0][2]);
+            var aim = RundFace(slot);
             var away = Flat(aim - middle);
             if (away == Vector3.zero) away = Vector3.back;
             yield return WallView(p, aim, aim + away * 5f + Vector3.up * 5f);
+            RundMeant(p, slot);
             var held = BuildMode.HeldBy(p);
             Check($"{what}: the {key} in the hand is at the place, not red", held != null && Flat2(held.GameObject.transform.position, spot) < 0.05f
                 && RundOutline(p) != "red", $"{(held == null ? -1f : Flat2(held.GameObject.transform.position, spot)):F2} m off, outline {RundOutline(p)}, '{RundTitle(p)}'");
@@ -152,8 +153,9 @@ namespace BuildModeSelfTest
             var ready = new Outcome();
             yield return RundHold(p, "floor", ready);
             if (!ready.Ok) yield break;
-            var aim = new Vector3((float)slot.Aims[0][0], (float)slot.Aims[0][1], (float)slot.Aims[0][2]);
+            var aim = RundFace(slot);
             yield return WallView(p, aim, aim + new Vector3(0f, 9f, -5f));
+            RundMeant(p, slot);
             Check($"{what}: not red", RundOutline(p) != "red", $"outline {RundOutline(p)}, '{RundTitle(p)}'");
             yield return WallPress(p, made, what);
         }

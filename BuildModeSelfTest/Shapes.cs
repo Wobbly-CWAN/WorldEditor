@@ -152,12 +152,7 @@ namespace BuildModeSelfTest
             return saved;
         }
 
-        private static string WithRecords(string text, StringBuilder records)
-        {
-            int end = text.LastIndexOf(']');   // of the item list
-            bool empty = text.Substring(0, end).TrimEnd().EndsWith("[", StringComparison.Ordinal);
-            return text.Substring(0, end) + (empty || records.Length == 0 ? "" : ",") + records + text.Substring(end);
-        }
+        private static string WithRecords(string text, StringBuilder records) => ItemList.WithRecords(text, records);
 
         private static string Numbers(params float[] values) => string.Join(",", values.Select(v => v.ToString("R", CultureInfo.InvariantCulture)).ToArray());
 
@@ -295,7 +290,7 @@ namespace BuildModeSelfTest
             Check("house: put down, it is ten parts of one group, the house object is gone and the hands are empty",
                 BuildMode.HeldBy(p) == null && records.Count == 10 && records.Select(r => r.Group).Distinct().Count() == 1 && records[0].Group != ""
                     && parts.Count == 10 && ShapeObjects() == 10 && GameObject.Find(ShapeObjectName + "kit.house") == null
-                    && names.Count == 5 && PartOf("Floor") != null && PartOf("Roof") != null && PartOf("Doorway") != null
+                    && names.Count == 5 && PartOf("Floor") != null && PartOf("One-piece roof") != null && PartOf("Doorway") != null
                     && parts.Count(x => Overlay.NameOf(x) == "Wall") == 4 && parts.Count(x => Overlay.NameOf(x) == "Window") == 3
                     && parts.All(x => x.IsFixed && !x.IsHeld && Solid(x)),
                 $"shows '{NotifyText(LocalPc(), "Upper center")}', [{string.Join(", ", names.Select(n => n.Value + " " + n.Key).ToArray())}], {ShapeState()}");

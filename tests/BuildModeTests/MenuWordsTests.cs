@@ -44,6 +44,10 @@ public class MenuWordsTests
         Assert.Equal(MenuWords.Measures(car) + ". You can drive it. Next time you play, it's back here.", MenuWords.Help(car));
     }
 
+    [Fact]
+    public void TheSpawnPointSaysWhenItIsSeen() =>
+        Assert.Equal("You only see it while building.", MenuWords.About(MapOverlay.Catalogue.Find("spawn")));
+
     // By the name before the menu's, one for each row of the table of sentences.
     [Theory]
     [InlineData("Pull Lever", "Doesn't work: pulling it does nothing.")]

@@ -34,6 +34,8 @@ namespace BuildModeMod
             }, new ModPromptOptions { BackChoice = 0 });
         }
 
+        internal static bool IsOpen(ModPlayer player) => player != null && Asked.TryGetValue(player, out var prompt) && prompt.Active;
+
         /// <summary>This player's question goes unanswered.</summary>
         internal static void Close(ModPlayer player)
         {

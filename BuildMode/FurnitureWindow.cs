@@ -98,6 +98,7 @@ namespace BuildModeMod
                 BuildVehicle(page, o);
                 return;
             }
+            Linking.Row(page, o);   // first, for a standing button and a loose one
             if (o.IsStanding)
             {
                 BuildStanding(page, o);

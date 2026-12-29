@@ -43,9 +43,12 @@ namespace BuildModeSelfTest
 
         private static void RundTimedRays(long __state) => RundRayMs.Add((float)RunaTickMs(__state));
 
-        private static void RundTime(Harmony harmony, Type type, string method, string record)
+        // The SlotPick.Pick that Build Mode calls (Snapping.cs); the one without a Sight only forwards to it.
+        private static Type[] RundPickTypes() => new[] { typeof(IReadOnlyList<Slot>), typeof(float[]), typeof(float[]), typeof(int), typeof(Sight).MakeByRefType() };
+
+        private static void RundTime(Harmony harmony, Type type, string method, string record, Type[] parameters = null)
         {
-            var found = AccessTools.Method(type, method);
+            var found = AccessTools.Method(type, method, parameters);
             if (found == null) { Check($"rund 11: {type.Name}.{method} is there to time", false); return; }
             harmony.Patch(found, new HarmonyMethod(typeof(SelfTest), nameof(RunaTickStart)), new HarmonyMethod(typeof(SelfTest), record));
         }
@@ -289,7 +292,7 @@ namespace BuildModeSelfTest
                 QualitySettings.vSyncCount = 0;
                 Application.targetFrameRate = -1;
                 RundTime(harmony, typeof(Overlay), "MapNear", nameof(RundTimedMap));
-                RundTime(harmony, typeof(SlotPick), "Pick", nameof(RundTimedPick));
+                RundTime(harmony, typeof(SlotPick), "Pick", nameof(RundTimedPick), RundPickTypes());
                 RundTime(harmony, typeof(SlotLines), "Draw", nameof(RundTimedDraw));
                 RundTime(harmony, typeof(SlotLines), "DrawHints", nameof(RundTimedHints));
                 RundTime(harmony, typeof(Overlay), "GroundUnder", nameof(RundTimedRays));
@@ -355,7 +358,7 @@ namespace BuildModeSelfTest
                     most = Math.Max(most, _rundMostLines);
                 }
                 RundCostRow("HouseMap.Build (MapOverlay's MapNear), by this clock", RundMapMs, 4f, 4f, false);
-                RundScaledRow("choosing a slot (SlotPick.Pick)", picks, 0.25f, 0.25f);
+                RundScaledRow("choosing a slot (SlotPick.Pick)", picks, 0.15f, 0.15f);
                 RundScaledRow("the lines (SlotLines.Draw and DrawHints)", draws, 0.25f, 0.25f);
                 Check("rund 11: a player has at most 4 places and an old one drawn", most > 0 && most <= 5, $"{most}");
                 // Judged by the direct calls above, corrected for the clock.

@@ -33,7 +33,7 @@ namespace BuildModeMod
         internal const string HouseKey = "kit.house";   // MapOverlay's key for the ready-made small house
         internal const string SpawnKey = "spawn";   // and for the spawn point
         internal const string SeaKey = "kit.sea", JettyKey = "kit.jetty";   // and for what goes on the water
-        internal const string CopyLine = "You can't make another one of that.";
+        internal const string CopyLine = AgainRules.CopyLine;
         internal const string SpawnPutLine = "If you get knocked out near here, you come back here.";
         internal const string InUseLine = "Someone is using this.";
         internal const string NotYetTuneLine = "Not everything is loaded yet. Try again in a moment.";
@@ -80,7 +80,7 @@ namespace BuildModeMod
         private static readonly ModHint[] LockedCopyHints = WithCopy(LockedHints);
 
         private static ModHint[] WithCopy(ModHint[] hints) =>
-            hints.Take(1).Concat(new[] { new ModHint(ModFlyButton.TurnRight, "Another one") }).Concat(hints.Skip(1)).ToArray();
+            hints.Take(1).Concat(new[] { new ModHint(ModFlyButton.TurnRight, AgainRules.CopyText) }).Concat(hints.Skip(1)).ToArray();
 
         // For a piece that stays at its own height: nothing to raise or lower.
         private static readonly ModHint[] LevelHints =
@@ -160,6 +160,7 @@ namespace BuildModeMod
             internal bool CameByItself;   // taken again after a put-down, and not turned, raised or put down since
             internal bool AgainComing;   // what's on its way was asked for by a put-down, not by the player
             internal bool TurnWaits;   // the turn button asked for another one and hasn't been let go
+            internal bool LeftWaits;   // the same for the other one, after the last thing again
             internal ModWorldObject CopyFor;   // the pointed thing Copy was worked out for
             internal string Copy;
             internal bool House;    // what's held is a whole house: it stands on the ground under it
@@ -176,6 +177,7 @@ namespace BuildModeMod
             internal readonly FineTune.State Fine = new FineTune.State();
             internal float ActedAt = float.MinValue;   // when this player last pressed something or flew
             internal readonly BuildingHand.State Building = new BuildingHand.State();
+            internal Linking.State Link = new Linking.State();
         }
 
         // The same again after a put-down: asked for while the thing was still in the hand.
@@ -244,7 +246,7 @@ namespace BuildModeMod
                 bool acts = s.Camera.MoveInput != Vector3.zero;
                 foreach (var button in Buttons) acts |= s.Camera.Pressed(button) || s.Camera.HeldFor(button) > 0f;
                 if (acts) s.ActedAt = Time.unscaledTime;
-                busy |= s.Held != null || s.Taking || s.Next != null || s.JustPut != null || s.Pick != null || s.Fine.Busy
+                busy |= s.Held != null || s.Taking || s.Next != null || s.JustPut != null || s.Pick != null || s.Fine.Busy || Linking.Busy(s)
                     || Time.unscaledTime - s.ActedAt < IconPace.ActedFor;
             }
             return busy;
@@ -277,6 +279,7 @@ namespace BuildModeMod
             session.Camera = camera;
             if (!NoMenuAtStart) session.MenuAt = Time.frameCount;
             Sessions[player] = session;
+            Overlay.ShowSpawns(true);   // before anything can be taken in hand
         }
 
         /// <summary>From the Build menu: a new piece ahead of the camera, carried once it's there.</summary>
@@ -414,13 +417,14 @@ namespace BuildModeMod
         }
 
         // An object of the game or a shape, with colours of its own, a shape with its size too; byItself: the same again after a put-down.
-        private static void TakeKey(Session s, string key, string colour, string colour2, float[] size, bool byItself, float[] hole = null)
+        private static void TakeKey(Session s, string key, string colour, string colour2, float[] size, bool byItself, float[] hole = null,
+            Quaternion? turn = null)
         {
-            if (Catalogue.Find(key)?.Kind == Catalogue.Part) TakeShape(s, key, colour, size, byItself, NoneLine, hole);
-            else Take(s, key, colour, colour2, byItself);
+            if (Catalogue.Find(key)?.Kind == Catalogue.Part) TakeShape(s, key, colour, size, byItself, NoneLine, hole, turn);
+            else Take(s, key, colour, colour2, byItself, turn);
         }
 
-        private static void Take(Session s, string prefabId, string colour, string colour2, bool byItself)
+        private static void Take(Session s, string prefabId, string colour, string colour2, bool byItself, Quaternion? turn = null)
         {
             PutBack(s);
             CancelTake(s);
@@ -428,7 +432,7 @@ namespace BuildModeMod
             var aim = s.Camera.Aim;
             var back = -aim.direction;
             back.y = 0f;
-            var rotation = back.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(back) : Quaternion.identity;
+            var rotation = turn ?? (back.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(back) : Quaternion.identity);
             s.Taking = true;
             s.AgainComing = byItself;
             s.Wanted = null;
@@ -478,7 +482,8 @@ namespace BuildModeMod
             if (player != null && Sessions.TryGetValue(player, out var s) && s.Camera.Active) TakeShape(s, key, null, null, false, NotYetLine);
         }
 
-        private static void TakeShape(Session s, string key, string colour, float[] size, bool byItself, string failed, float[] hole = null)
+        private static void TakeShape(Session s, string key, string colour, float[] size, bool byItself, string failed, float[] hole = null,
+            Quaternion? turn = null)
         {
             PutBack(s);
             CancelTake(s);
@@ -487,7 +492,7 @@ namespace BuildModeMod
             var back = -aim.direction;
             back.y = 0f;
             // A spawn point's arrow points away from the camera: the way the builder looks.
-            var rotation = back.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(key == SpawnKey ? -back : back) : Quaternion.identity;
+            var rotation = turn ?? (back.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(key == SpawnKey ? -back : back) : Quaternion.identity);
             s.Wanted = null;
             // A copy built larger than the menu's arrives farther off.
             float ahead = size == null ? Ahead(key) : Mathf.Min(NewFarthest, Mathf.Max(Ahead(key), Mathf.Max(size[0], size[2])));
@@ -537,12 +542,15 @@ namespace BuildModeMod
             }
             Pending.Clear();
             Said.Clear();
+            Again.Forget();
         }
 
         internal static void Tick()
         {
+            Overlay.ShowSpawns(Sessions.Count > 0 || Pending.Count > 0);   // also after an error or a world left
             if (Pending.Count > 0) StartWaiting();
             if (Sessions.Count == 0) return;
+            Again.Tick();
             foreach (var s in Sessions.Values.ToList())
             {
                 try
@@ -598,6 +606,7 @@ namespace BuildModeMod
             s.JustPut = null;
             FineTune.Drop(s);
             BuildingHand.Drop(s);
+            Linking.Drop(s);
         }
 
         // The pause menu or the options, over everything. The canvas is one for the whole game; it knows who opened it.
@@ -663,7 +672,7 @@ namespace BuildModeMod
         /// Undo or redo for a player who builds. With something in the hands the first press only puts it back, unless it
         /// came by itself after a put-down: then the same press undoes that put-down.
         /// </summary>
-        private static void TakeBack(Session s, bool undo)
+        internal static void TakeBack(Session s, bool undo)
         {
             s.Next = null;   // the one that was waiting for A to be let go doesn't come
             s.DeleteNext = null;
@@ -692,6 +701,9 @@ namespace BuildModeMod
         private static void Cancel(Session s)
         {
             ShowHeld(s);
+            // Before it goes back where it was: the turn and size it had in the hand.
+            if (s.Held != null && s.Held.IsValid)
+                Again.Keep(s.Player, Again.Leaving(s, s.Held, s.Held.GameObject.transform.rotation, false, s.Slots.OwnSize));
             if (s.Held != null && s.Held.IsValid) Snapping.Restore(s);
             var held = s.Held;
             s.Held = null;
@@ -712,6 +724,7 @@ namespace BuildModeMod
             Ends++;
             LastEnd = why;
             Sessions.Remove(s.Player);
+            Overlay.ShowSpawns(Sessions.Count > 0 || Pending.Count > 0);
             if (why != ModFlyEnd.WorldUnloaded && s.Held != null && !s.Held.IsValid) Say(s.Player, GoneLine);
             ColourWindow.Close(s.Player);
             if (s.Pick != null) EndPick(s);
@@ -720,6 +733,7 @@ namespace BuildModeMod
             FurnitureWindow.Close(s.Player);
             PutBack(s);
             Cancel(s);
+            if (why == ModFlyEnd.WorldUnloaded) Again.Forget();
             ModWorldObjects.Highlight(s.Player, null);
             ModHints.Clear(Plugin.Instance, s.Player);
         }
@@ -753,10 +767,11 @@ namespace BuildModeMod
             {
                 if (camera.AtRange) Say(s.Player, LeashLine);
                 if (FurnitureWindow.Outline(s.Player) is List<ModWorldObject> whole) ModWorldObjects.Highlight(s.Player, whole, null);
-                else ModWorldObjects.Highlight(s.Player, s.Pointed != null && s.Pointed.IsValid ? s.Pointed : null);
+                else Linking.Show(s, s.Pointed != null && s.Pointed.IsValid ? s.Pointed : null, null, null, null);
                 ModHints.Clear(Plugin.Instance, s.Player);
                 return;
             }
+            if (Linking.Step(s)) return;
             // Under the colour window the thing hangs still and the buttons are the window's.
             bool colouring = ColourWindow.IsOpen(s.Player);
             if (!BuildMenu.IsOpen(s.Player) && !colouring)
@@ -808,15 +823,10 @@ namespace BuildModeMod
 
             var shown = s.Held ?? pointed;
             var slots = s.Held != null ? s.Slots : null;
-            if (slots?.Band is Color band)
-            {
-                slots.One[0] = shown;
-                ModWorldObjects.Highlight(s.Player, slots.One, band);
-            }
-            else ModWorldObjects.Highlight(s.Player, shown);
+            Linking.Show(s, shown, null, null, slots?.Band, slots != null && slots.Band == Snapping.Refused);
             ModHints.Set(Plugin.Instance, s.Player, slots?.Why ?? (shown != null ? Overlay.NameOf(shown) : ""),
                 s.Held != null ? Offered(slots.Hints ?? HeldHints(s), slots.Band == Snapping.Refused)
-                    : pointed == null ? EmptyHints : Pointing(s, pointed), true);
+                    : Again.Hints(s.Player, pointed == null ? EmptyHints : Pointing(s, pointed)), true);
         }
 
         private static readonly Dictionary<ModHint[], ModHint[]> WithoutPut = new Dictionary<ModHint[], ModHint[]>();
@@ -867,7 +877,8 @@ namespace BuildModeMod
             return s.Copy;
         }
 
-        // Use picks up, X changes the piece, R or RB takes another one, Y opens the Build menu.
+        // Use picks up, X changes the piece, R, the middle mouse button or RB copies it, Z or LB gives the last thing again, Y opens
+        // the Build menu.
         private static void EmptyHanded(Session s, ModWorldObject pointed, bool soon)
         {
             var camera = s.Camera;
@@ -894,17 +905,25 @@ namespace BuildModeMod
                 DeleteThing(s, pointed);
             }
             // Not the wheel, which counts as a press of the turn button too.
-            else if (pointed != null && camera.Pressed(ModFlyButton.TurnRight) && !camera.Wheeled(ModFlyButton.TurnRight))
+            else if (pointed != null && AgainRules.Button(camera.Pressed(ModFlyButton.TurnRight), camera.Wheeled(ModFlyButton.TurnRight)))
             {
-                var key = CopyOf(s, pointed);
-                if (key == null) Say(s.Player, CopyLine);
-                else
+                if (Copy(s, pointed))
                 {
-                    var look = Overlay.LookOf(pointed);
                     s.TurnWaits = true;
-                    TakeKey(s, key, look.Colour, look.Colour2, Overlay.ShapeSize(pointed), false, Overlay.ShapeHole(pointed));
                     return;
                 }
+            }
+            else if (pointed != null && Again.Clicked(s))
+            {
+                if (Copy(s, pointed)) return;
+            }
+            else if (Again.Asked(s, out bool button))
+            {
+                var last = Again.Of(s.Player);
+                s.Wanted = null;
+                s.LeftWaits = button;
+                TakeKey(s, last.Key, last.Colour, last.Colour2, last.Size, false, last.Hole, Again.Turn(last.Key, last.Yaw));
+                return;
             }
             else if (MenuKeys.Pressed(camera)) s.MenuAt = Time.frameCount;
             var wanted = s.Wanted;
@@ -914,6 +933,21 @@ namespace BuildModeMod
                 s.Wanted = null;
                 if (Overlay.WhyLocked(wanted) == null) PickUp(s, wanted);
             }
+        }
+
+        // A new one of what's pointed at, in its colours and size and turned as it is; false when there's none to be had.
+        private static bool Copy(Session s, ModWorldObject pointed)
+        {
+            var key = CopyOf(s, pointed);
+            if (key == null)
+            {
+                Say(s.Player, CopyLine);
+                return false;
+            }
+            var look = Overlay.LookOf(pointed);
+            TakeKey(s, key, look.Colour, look.Colour2, Overlay.ShapeSize(pointed), false, Overlay.ShapeHole(pointed),
+                Again.Turn(key, Again.YawOf(pointed)));
+            return true;
         }
 
         // X on what is pointed at. What was in the hand comes here once it's back in its place.
@@ -1039,6 +1073,8 @@ namespace BuildModeMod
             s.House = false;
             s.Big = o.IsStanding && Aim.IsBig(o.LocalBox);
             s.Lowest = o.IsStanding ? Aim.LowestRaise(2f * Aim.Half(o.LocalBox, picked, Vector3.up)) : Aim.MinRaise;
+            string part = o.IsPlain ? Overlay.CopyKey(o) : null;
+            if ((part == "steps" || part == "ramp") && Overlay.ShapeSize(o) is float[] size) s.Lowest = Aim.LowestFlight(size[1]);
             s.NewSpawn = false;
             s.Level = null;
             s.New = false;
@@ -1060,10 +1096,11 @@ namespace BuildModeMod
             if (MenuKeys.Pressed(camera)) s.MenuAt = Time.frameCount;
             if (camera.Pressed(ModFlyButton.Extra1) && !ColourWindow.IsOpen(s.Player)) ColourWindow.Open(s.Player, held, null);
             bool waits = Presses.TurnBlocked(ref s.TurnWaits, camera.HeldFor(ModFlyButton.TurnRight), camera.Tapped(ModFlyButton.TurnRight));
+            bool leftWaits = Presses.TurnBlocked(ref s.LeftWaits, camera.HeldFor(ModFlyButton.TurnLeft), camera.Tapped(ModFlyButton.TurnLeft));
             // A part that has slots goes into them; anything else, and some of those away from them, is carried as below.
-            if (Snapping.Step(s, waits)) return;
+            if (Snapping.Step(s, waits, leftWaits)) return;
             held = s.Held;   // in its own size again
-            Turning(s, ModFlyButton.TurnLeft, -1f);
+            if (!leftWaits) Turning(s, ModFlyButton.TurnLeft, -1f);
             if (!waits) Turning(s, ModFlyButton.TurnRight, 1f);
             if (camera.Pressed(ModFlyButton.Raise)) Raise(s, 1);
             if (camera.Pressed(ModFlyButton.Lower)) Raise(s, -1);
@@ -1143,10 +1180,12 @@ namespace BuildModeMod
                 return;
             }
             s.Press.Start(HoldA.WindowLimit);
+            var leaving = Again.Leaving(s, held, rotation, true);
             Overlay.Move(held, position, rotation, result =>
             {
                 if (result == ModRespawnResult.Done)
                 {
+                    Again.Keep(s.Player, leaving);
                     if (s.NewSpawn && s.Player.IsValid) ModNotify.Show(Plugin.Instance, s.Player, ModNotifyPlace.Feed, SpawnPutLine);
                     s.NewSpawn = false;
                     bool mine = s.Held == held || s.Held == null && !s.Taking;

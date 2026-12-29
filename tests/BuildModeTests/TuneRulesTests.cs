@@ -16,6 +16,33 @@ namespace BuildModeMod.Tests
             Assert.Equal(0f, Amount(false, 0f, false));
         }
 
+        // Q and E, or LT and RT: as they are read, one frame after another.
+        [Fact]
+        public void AKeyTappedIsOneStepAndHeldGoesOn()
+        {
+            float held = -1f;
+            float Frame(bool down) => TuneRules.Key(down, ref held, 1f, 45f, 0.1f);
+            Assert.Equal(0f, Frame(true));    // still down from before the fine tuning
+            Assert.Equal(0f, Frame(false));
+            Assert.Equal(0f, Frame(true));
+            Assert.Equal(1f, Frame(false));   // a tap
+            Assert.Equal(0f, Frame(false));
+            Assert.Equal(0f, Frame(true));
+            Assert.Equal(0f, Frame(true));
+            Assert.Equal(4.5f, Frame(true), 3);
+            Assert.Equal(4.5f, Frame(true), 3);
+            Assert.Equal(0f, Frame(false));   // no step after a hold
+        }
+
+        [Fact]
+        public void TheWheelsNotchIsADegreeOrATenth()
+        {
+            Assert.Equal(1f, TuneRules.Notch(false));
+            Assert.Equal(0.1f, TuneRules.Notch(true));
+            Assert.Equal(1f, TuneRules.Amount(false, 0f, true, 1f, 45f, TuneRules.Notch(false), 0.1f));
+            Assert.Equal(0.1f, TuneRules.Amount(false, 0f, true, 1f, 45f, TuneRules.Notch(true), 0.1f));
+        }
+
         [Fact]
         public void TheDistanceShown()
         {
@@ -28,10 +55,12 @@ namespace BuildModeMod.Tests
         [Fact]
         public void TheAngleShownIsTheLargestTurn()
         {
-            Assert.Equal("", TuneRules.Angle(0.2f, -0.3f, 0f));
+            Assert.Equal("", TuneRules.Angle(0.02f, -0.04f, 0f));
+            Assert.Equal("0.1\u00B0 turned", TuneRules.Angle(0f, 0f, 0.1f));
+            Assert.Equal("0.3\u00B0 turned", TuneRules.Angle(0.1f, 0f, -0.3f));
             Assert.Equal("14\u00B0 to the side", TuneRules.Angle(-14f, 3f, 10f));
-            Assert.Equal("8\u00B0 forward", TuneRules.Angle(0f, 8f, 1f));
-            Assert.Equal("8\u00B0 back", TuneRules.Angle(0f, -8f, 1f));
+            Assert.Equal("8.0\u00B0 forward", TuneRules.Angle(0f, 8f, 1f));
+            Assert.Equal("8.0\u00B0 back", TuneRules.Angle(0f, -8f, 1f));
             Assert.Equal("20\u00B0 turned", TuneRules.Angle(1f, 1f, -20f));
         }
 

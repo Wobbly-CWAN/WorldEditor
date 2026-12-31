@@ -369,7 +369,7 @@ namespace BuildModeSelfTest
             yield return Shot("rund-window-" + name);
         }
 
-        // What a number can say about the layout; the pictures say the rest. The sizes are the plan's for each view, and the
+        // What a number can say about the layout; the pictures say the rest. The sizes are the expected ones for each view, and the
         // window's own frame says which view it is in.
         private void WinLayout(ModPlayer p, string what, int lines)
         {

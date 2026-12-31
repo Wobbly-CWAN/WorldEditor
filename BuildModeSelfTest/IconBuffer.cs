@@ -1,4 +1,4 @@
-// The plan's fallback for icons: the same parts, box and view drawn by a CommandBuffer, without a camera or a copy.
+// A fallback for icons: the same parts, box and view drawn by a CommandBuffer, without a camera or a copy.
 // Kept in the self-test until it's needed.
 using System.Linq;
 using UnityEngine;

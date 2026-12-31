@@ -11,9 +11,9 @@ namespace BuildModeMod
     [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
     [BepInDependency(ModdingToolkitPlugin.PluginGuid, MyPluginInfo.TOOLKIT_MIN)]
 #if IL2CPP
-    [BepInDependency("cwan.mapoverlay", ">=0.2.0")]   // BepInEx 6 reads a plain version as exactly that one
+    [BepInDependency("cwan.mapoverlay", ">=0.3.0")]   // BepInEx 6 reads a plain version as exactly that one
 #else
-    [BepInDependency("cwan.mapoverlay", "0.2.0")]
+    [BepInDependency("cwan.mapoverlay", "0.3.0")]
 #endif
     [TestedGameVersions("1.2.0.0")]
     public class Plugin : ToolkitMod
@@ -27,7 +27,10 @@ namespace BuildModeMod
             L = Log;
             BuildMenu.Init(Config);
             ColourWindow.Init(Config);
-            ModMenu.AddAction(this, "Build mode", BuildMenu.TabIcon("build"), BuildMode.Request);
+            PaintMode.Init(Config);
+            ModMenu.AddAction(this, "Build mode", BuildMenu.TabIcon("build"), p => BuildMode.Request(p));
+            ModMenu.AddAction(this, "Paint mode", BuildMenu.TabIcon("paint"), p => BuildMode.Request(p, true));
+            BuildMenu.PaintStart = PaintMode.FromBuilding;
             BuildMode.HeldLong = FineTune.AfterHold;
             Icons.Busy = BuildMode.AnyoneBusy;
             Icons.SettingsOpen = FurniturePage.PicturesShown;
@@ -38,12 +41,13 @@ namespace BuildModeMod
             {
                 Cameras = BuildMode.Cameras,
                 // The list of changes under Settings, and the small window on a piece.
-                ListShown = () => FurnitureWindow.AnyOpen || BuildMenu.AnyOpen || Net.LocalPlayers.Any(ModMenu.IsOpen),
+                ListShown = () => FurnitureWindow.AnyOpen || BuildMenu.AnyOpen || PaintWindow.AnyOpen || Net.LocalPlayers.Any(ModMenu.IsOpen),
                 Carrier = BuildMode.CarrierOf,
             });
             ModWorld.Unloading += _ =>
             {
                 ColourWindow.CloseAll();   // first: nothing keeps a colour that was only being looked at
+                PaintWindow.CloseAll();
                 BuildMode.Clear();
                 BuildMenu.ForgetWorld();
             };
@@ -55,12 +59,14 @@ namespace BuildModeMod
             BuildMode.Tick();
             FurnitureWindow.Tick();
             BuildMenu.Tick();
+            PaintWindow.Tick();
             DeleteQuestion.Tick();
         }
 
         private static void OnOverlayChanged()
         {
             Snapping.Changed();
+            PaintMode.Changed();
             ModMenu.Refresh();
             FurnitureWindow.RefreshAll();
             BuildMenu.RefreshAll();

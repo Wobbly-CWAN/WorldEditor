@@ -157,6 +157,11 @@ namespace BuildModeMod
             Windows[player] = state;
         }
 
+        internal static void Close(ModPlayer player)
+        {
+            if (player != null && Windows.TryGetValue(player, out var state)) state.Window.Close();
+        }
+
         internal static void Tick()
         {
             FurniturePage.TickPictures();
@@ -395,7 +400,7 @@ namespace BuildModeMod
                         },
                     },
                 };
-                if (PaintStart != null) state.TopChips.Add(new MenuChip("paint", PaintLabel));
+                if (PaintStart != null) state.TopChips.Add(new MenuChip("paint", PaintLabel) { Icon = TabIcon("paint") });
             }
             var wanted = state.Narrowed.Wanted;
             int on = wanted.Any ? MenuFilter.Choices.Count(wanted.Has) : 0;

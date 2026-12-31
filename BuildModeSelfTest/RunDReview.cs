@@ -1,4 +1,4 @@
-// Run D, the walls review's fixes that only the game can show. Each sits in the
+// Run D, fixes to walls that only the game can show. Each sits in the
 // section it belongs to; s:doorsfix and s:hungfix run only these, without the rest of s:doors and s:hung.
 using System.Collections;
 using System.Collections.Generic;

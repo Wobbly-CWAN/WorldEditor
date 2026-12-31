@@ -310,7 +310,7 @@ namespace BuildModeSelfTest
             yield return EndCamera();
         }
 
-        // The water plan's island profile for width 44, sand, as a plain cone: (metres from the middle, height over the sea).
+        // An island profile for width 44, sand, as a plain cone: (metres from the middle, height over the sea).
         private static readonly Vector2[] IslandProfile =
         {
             new Vector2(22f, -0.8f), new Vector2(21f, -0.8f), new Vector2(19f, -0.4f), new Vector2(17f, 0f), new Vector2(15f, 0.6f), new Vector2(13f, 1.2f),

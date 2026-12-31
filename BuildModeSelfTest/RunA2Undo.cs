@@ -1,4 +1,4 @@
-// Run A2 section 8: undo and redo (slice 4). The game's couch and tree at home, then new pieces, a house, hands, two
+// Run A2 section 8: undo and redo. The game's couch and tree at home, then new pieces, a house, hands, two
 // players, a delete in a mission place and a blocked move, then a world reload. Everything is compared as a set of record lines,
 // so no part needs the file to be empty; the section ends by looking for every game thing it found at the start.
 using System;

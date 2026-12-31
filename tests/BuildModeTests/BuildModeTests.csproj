@@ -25,6 +25,7 @@
     <Compile Include="../../BuildMode/MenuWords.cs" Link="Mod/MenuWords.cs" />
     <Compile Include="../../BuildMode/MenuView.cs" Link="Mod/MenuView.cs" />
     <Compile Include="../../BuildMode/MenuFilter.cs" Link="Mod/MenuFilter.cs" />
+    <Compile Include="../../BuildMode/PaintRules.cs" Link="Mod/PaintRules.cs" />
     <Compile Include="$(MapOverlayDir)/Recent.cs" Link="MapOverlay/Recent.cs" />
     <Compile Include="$(MapOverlayDir)/Catalogue.cs" Link="MapOverlay/Catalogue.cs" />
     <Compile Include="$(MapOverlayDir)/HomeData.cs" Link="MapOverlay/HomeData.cs" />
@@ -32,6 +33,9 @@
     <Compile Include="$(MapOverlayDir)/RoofJoin.cs" Link="MapOverlay/RoofJoin.cs" />
     <Compile Include="$(MapOverlayDir)/BuildSizes.cs" Link="MapOverlay/BuildSizes.cs" />
     <Compile Include="$(MapOverlayDir)/MapFile.cs" Link="MapOverlay/MapFile.cs" />
+    <Compile Include="$(MapOverlayDir)/Paint.cs" Link="MapOverlay/Paint.cs" />
+    <Compile Include="$(MapOverlayDir)/Colours.cs" Link="MapOverlay/Colours.cs" />
+    <Compile Include="$(MapOverlayDir)/FurnitureColourData.cs" Link="MapOverlay/FurnitureColourData.cs" />
     <Compile Include="$(MapOverlayDir)/Json.cs" Link="MapOverlay/Json.cs" />
     <Compile Include="$(MapOverlayDir)/ObjectData.cs" Link="MapOverlay/ObjectData.cs" />
     <Compile Include="../../BuildModeSelfTest/RunWords.cs" Link="SelfTest/RunWords.cs" />

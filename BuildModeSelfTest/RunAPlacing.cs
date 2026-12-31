@@ -1,4 +1,4 @@
-// Run A sections 5 to 9: placing from the menu, the calls slice 4 needs, World 5's map file, away and back, and the
+// Run A sections 5 to 9: placing from the menu, the calls placing relies on, World 5's map file, away and back, and the
 // toolkit's icon grid with the menu in split screen.
 using System;
 using System.Collections;
@@ -216,7 +216,7 @@ namespace BuildModeSelfTest
             yield return Wait(1f);
         }
 
-        // ------------------------------------------------------------------ 6. what slice 4 will call
+        // ------------------------------------------------------------------ 6. the calls placing relies on
 
         private IEnumerator RunaForSlice4()
         {

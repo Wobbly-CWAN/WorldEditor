@@ -69,7 +69,7 @@ namespace BuildModeSelfTest
             RundCostRow(what + ", corrected", RundCorrected(times).Select(v => (float)v).ToList(), steam, gamePass, _rundBestSum <= RundSlowSum);
         }
 
-        /// <summary>A row of the plan's table: the 95th percentile against the edition's number.</summary>
+        /// <summary>A row of the cost table: the 95th percentile against the edition's number.</summary>
         private static void RundCostRow(string what, List<float> ms, float steam, float gamePass, bool judged = true)
         {
             float limit = GameInfo.Flavour == BuildFlavour.GamePass ? gamePass : steam;

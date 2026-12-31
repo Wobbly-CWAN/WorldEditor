@@ -278,6 +278,15 @@ public class RunDWordsTests
     }
 
     [Fact]
+    public void ThePaintRunIsAWordOfItsOwnAndRunsOnlyWhenNamed()
+    {
+        var words = new[] { "rund", RunDWords.Paint };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.True(RunDWords.RunsPaint(words));
+        Assert.False(RunDWords.RunsPaint(new[] { "rund" }));
+    }
+
+    [Fact]
     public void TheStoreyRunIsAWordOfItsOwnAndRunsOnlyWhenNamed()
     {
         var words = new[] { "rund", "s:storey" };
@@ -309,6 +318,16 @@ public class RunDWordsTests
         Assert.True(RunDWords.RunsButtonsFix2(words));
         Assert.False(RunDWords.RunsButtonsFix(words));
         Assert.False(RunDWords.RunsButtonsFix2(new[] { "rund" }));
+    }
+
+    [Fact]
+    public void TheSurveyRunsOnlyWhenAskedFor()
+    {
+        var words = new[] { "rund", "mods:both", "s:survey" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsSurvey(words));
+        Assert.False(RunDWords.RunsSurvey(new[] { "rund" }));
     }
 }
 

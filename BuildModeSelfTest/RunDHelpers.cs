@@ -105,7 +105,7 @@ namespace BuildModeSelfTest
 
         // ------------------------------------------------------------------ sections 2 and on
 
-        /// <summary>A part as the plan says it must stand, worked out from the first tile's record.</summary>
+        /// <summary>A part as it must stand, worked out from the first tile's record.</summary>
         private sealed class RundPart
         {
             internal string Key;
@@ -304,7 +304,7 @@ namespace BuildModeSelfTest
             Check(check, off < 0.3f && turned < 3f, $"{off:F2} m and {turned:F1} degrees off");
         }
 
-        /// <summary>Whether the part in the hand stands where the plan says.</summary>
+        /// <summary>Whether the part in the hand stands where expected.</summary>
         private IEnumerator RundSnaps(ModPlayer p, RundPart part, Outcome result)
         {
             yield return Until(() => BuildMode.HeldBy(p) is ModWorldObject h && Vector3.Distance(h.GameObject.transform.position, part.Pos) < 0.01f, 5f, result);
@@ -316,7 +316,7 @@ namespace BuildModeSelfTest
         private static float RundTurned(float yaw, float wanted, float period) =>
             Mathf.Abs(Mathf.Repeat(yaw - wanted + period / 2f, period) - period / 2f);
 
-        /// <summary>The record against the plan's numbers: kind, place within 1 mm, size and turn.</summary>
+        /// <summary>The record against the expected numbers: kind, place within 1 mm, size and turn.</summary>
         private static bool RundIs(MapItem r, RundPart part) =>
             r != null && r.Key == part.Key && r.Pos != null && r.Rot != null && r.Size != null
             && Vector3.Distance(RundPoint(r.Pos), part.Pos) <= 0.001f
@@ -329,7 +329,7 @@ namespace BuildModeSelfTest
 
         /// <summary>
         /// The part is taken, looked at and put down with A, as a player would: a green outline, one new record that is what
-        /// the plan says, one undo step. <paramref name="id"/> gets its id, or nothing when it failed.
+        /// expected, one undo step. <paramref name="id"/> gets its id, or nothing when it failed.
         /// </summary>
         private IEnumerator RundBuild(ModPlayer p, RundPart part, Vector3 middle, float high, List<string> id, string what)
         {

@@ -2,7 +2,7 @@
 
 Build and rearrange things on the island in [Wobbly Life](https://store.steampowered.com/app/1211020/). Fly around, pick things from a window with pictures, and put them down: walls, floors, roofs, doors, furniture, lamps, buttons, vehicles and more. You can also move, colour or delete much of what's already on the island.
 
-This is an early version (0.2.0). It does a lot, and it still has rough edges. Please read [Known limits](#known-limits) before you install it for a child.
+This is an early version (0.3.0). It does a lot, and it still has rough edges. Please read [Known limits](#known-limits) before you install it for a child.
 
 ## Install
 
@@ -63,9 +63,68 @@ Press **Tab** or **F2** (**R3**, the right stick click, on a gamepad) and pick *
 
 **Spawn point.** Put one down and whoever gets knocked out near it comes back there. You only see it while building.
 
+**Doors.** A door from the game, held at a wall, shows the opening it will get. It goes into the wall, and the wall gets an opening for it. Take the door out and the wall is whole again. A doorway you built yourself stays.
+
 **Buttons.** A button connects itself to the nearest door or lamp when you put it down. To change that, point at it, press **F** (**X**), choose **Link** and click doors and lamps. Right click (**B**) when you're done.
 
 The bar at the bottom of the screen shows the buttons that work at that moment. Hold left click (A) with a building part to lay a row of them.
+
+## Paint mode
+
+New in 0.3.0. You fly as in Build mode, with a brush instead of a hand, and click what you want painted.
+
+**Open it.** Press **Tab** or **F2** (**R3** on a gamepad) and pick **Paint mode**. If you are building already, put down what you hold and pick **Paint** at the top of the Build window. On a keyboard, **F2** and **Paint mode** does the same, and **Build mode** there switches back. Right click (**B**) takes you back to building, or leaves if you came straight from the mod menu.
+
+| What | Keyboard and mouse | Gamepad |
+|---|---|---|
+| Paint; hold and sweep for more | left click | A |
+| Take the paint off | X or Delete | right stick click |
+| Next, previous paint in the bar | mouse wheel (R too) | RB, LB |
+| Pin or unpin the chosen paint | F | X |
+| How much one click paints | Ctrl + wheel | D-pad up, down |
+| All paints (the Paint window) | Tab or C | Y |
+| Back to building, or leave | right click | B |
+| Undo, redo | Ctrl+Z, Ctrl+Y | D-pad left, right |
+
+**The bar** at the bottom holds ten paints. The first time it has red, orange, yellow, green, turquoise, blue, purple, pink, white and brown. Wheel down (**RB**) goes to the next one and wheel up (**LB**) to the one before, as a list scrolls. A new paint takes the place of the one you haven't used for longest. Each player has their own bar, also in split screen, and the game remembers it.
+
+**Pins.** **F** (**X**) pins the chosen paint, and unpins it again. A pinned paint has a small pin on it and is never pushed out. The pinned ones stand together at the left. You can pin eight of the ten, so two places stay free for new paints.
+
+**A ding and a ring** at the aim say that paint went on; for more than one thing the ring shows how many. Paint that comes off, or an undo, sounds different and the ring closes. A click that changed nothing gives a small tick and the brush shakes.
+
+**The dropper** stands left of the bar. Click anything you see and its colour goes into your brush and your bar.
+
+**The Paint window** (**Tab** or **C**, **Y**) has 24 colours with their names. Click one and it's in your brush. **More colours** gives you any other colour. A paint with one colour paints the whole thing, both parts of a chair or a lamp alike. **Colour 2** gives the second part its own colour. Posts and frames of walls stay off-white, and some furniture keeps parts in its own colour (handles, screens, metal). **F** (**X**, or a right click) on a colour pins it without closing the window.
+
+**How much one click paints.** Ctrl + wheel (D-pad up, down) goes through the steps. The icons beside the bar show them, and the step's name shows for a moment when it changes. What a click would paint is outlined before you click.
+
+| You point at | First step | Second step | Third step |
+|---|---|---|---|
+| A wall, window or doorway, from inside | This tile | All walls in this room | All walls in this building (its inside walls) |
+| A wall, window or doorway, from outside | This tile | The outside of these walls | All walls in this building (its outside walls) |
+| A floor | This tile | All floors in this room | All floors in this building |
+| A roof | This tile | All connected pieces | All roofs of this building |
+| A fence | This one | The whole run | |
+| Furniture, vehicles and everything else | This one | | |
+
+**Walls have two sides.** A click paints the side you look at, so you can paint a room without changing the outside of the house, and the other way round.
+
+**From outside.** Point at a house's wall from the street and choose the second step: it paints the outside of the walls joined to that one, on that floor of the house. The inside isn't touched. A shed that doesn't touch the house isn't painted either, and neither is the storey above. For every outside wall of the building, use the third step.
+
+**A room** is a place closed in by walls all round. Windows and doorways count as walls. If there's a gap, the second step is greyed and the game says "This wall isn't in a closed room." A click then paints the one wall.
+
+**Taking paint off.** **X** or **Delete** (right stick click) gives a thing its own colour back. It follows the same steps, so it can clear a whole room.
+
+Known limits of Paint mode:
+
+- Plain colours only for now. No patterns or textures yet.
+- Furniture, vehicles and fences are coloured as before: the whole thing in one colour, and a second colour where the thing has two. Only walls have two sides.
+- The room and building steps work on walls, floors and roofs that you built with Build Mode. Other things are painted one at a time.
+- Where one long wall reaches past a room, that side has one paint along its whole length. So where a partition meets the middle of an 8 m wall, both rooms see the same paint on it.
+- A porch or balcony counts as outside.
+- A fence run stops at a gate.
+- Some things can't be painted: scenery, things a mission needs while they are protected, and things without a colour of their own. The game says that it "keeps its colour".
+- If you go back to 0.2.0, a world painted in 0.3.0 still opens. It shows a wall's front paint on both sides.
 
 ## Your changes, and how to undo them
 
@@ -103,8 +162,9 @@ Leave ModdingToolkit installed. It keeps the copy's worlds apart from your norma
 ## Known limits
 
 - **Early version.** Expect bugs. Keep an eye on it in a world you care about.
+- **Some of the game's things are for looks only**, such as shops, cash machines, job machines, puzzle parts and the cannon. Nothing you place earns money or counts for a mission.
 - **Your own local games only.** It isn't made for online play. While someone on another PC is in your game you can't build, and they may not see what you built. In someone else's game you can't build at all.
-- **Game Pass: don't host online.** On Game Pass, play local games only. Don't host online with these mods for now, because a world set to friends only may not stay so.
+- **Friends only isn't a lock.** It hides your game from the server list, but anyone with the invite code can still join.
 - **Slow on weak PCs**, most of all with a lot of things built.
 - **Gamepad:** nobody has tried it yet with a real gamepad in hand. The buttons above are what it's set up to use.
 - A wall that stands free on the ground can't be swapped for a window. A window can take a wall's place when the wall stands on the edge of a floor.

@@ -1,6 +1,6 @@
 // Run B section 9, its own launch (Only = runb loop): every standing and loose object the menu
 // offers, made once through Overlay as a player's is, checked, pictured in groups and deleted. runb-loop.txt beside the
-// shots gets "start <id>" before each spawn and the result after its removal, so after a crash tools/run-runb.sh knows
+// shots gets "start <id>" before each spawn and the result after its removal, so after a crash the launch script knows
 // where it was. It starts the game again with LoopDone (left out) and LoopSuspects (done one by one).
 using System;
 using System.Collections;

@@ -1,7 +1,7 @@
 // Run C, its own launch (Only = runc), in a world the run makes new and behind the spawn gate
 // (RunWords: every word that starts with "run"). Section 1 is the loop: every vehicle of the menu made once through
 // Overlay, let settle, painted, sat in and removed. Sections 2 to 8 are in RunCLife.cs. Its lines are in runc-loop.txt beside the shots, as Run B's, so
-// tools/run-runc.sh can start again after a crash; every start is a launch of its own, with a new world and mark.
+// the launch script can start again after a crash; every start is a launch of its own, with a new world and mark.
 // A shorter run names its parts after "runc": s:N (sections; 1 is the loop, 12 is B2's colours, which only runs when
 // named), loop:Name and drive:Name (only these vehicles in sections 1 and 2; dashes for the spaces).
 using System;

@@ -1,5 +1,5 @@
 // Run D, s:btnprobe: what only the game can say before the buttons that
-// switch things are built. No mod is changed: it makes the game's own things itself, working ones, and calls their
+// switch things rely on. No mod is changed: it makes the game's own things itself, working ones, and calls their
 // scripts by name, so it also loads on versions without them. What a thing does is printed as a finding; only a probe that
 // couldn't run is a FAIL. Pictures rund-btn-*.
 using System;

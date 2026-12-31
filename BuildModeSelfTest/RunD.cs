@@ -1,6 +1,6 @@
-// Run D: slice 8 in the game, its own launch (Only = rund), in a world
+// Run D: building in the game, its own launch (Only = rund), in a world
 // the run makes new and behind the spawn gate (RunWords). Words: mods:both or mods:build say which mods the launch
-// installs, s:N names a section (RunDWords; s:7b, s:mark, s:pose, s:lamps, s:win, s:walls, s:doors, s:hung, s:doorsfix, s:hungfix, s:btnprobe, s:winleft, s:roofs, s:roofsa, s:roofsb, s:roofsc, s:buttons, s:buttons2, s:buttonsfix, s:buttonsfix2, s:buttonsfix3, s:buttonsfix4, s:keys, s:near, s:nearcost, s:again, s:grass and s:storey besides). Pictures are named rund-<sheet>-<label> for tools/sheet-rund.py.
+// installs, s:N names a section (RunDWords; s:7b, s:mark, s:pose, s:lamps, s:win, s:walls, s:doors, s:hung, s:doorsfix, s:hungfix, s:btnprobe, s:winleft, s:roofs, s:roofsa, s:roofsb, s:roofsc, s:buttons, s:buttons2, s:buttonsfix, s:buttonsfix2, s:buttonsfix3, s:buttonsfix4, s:keys, s:near, s:nearcost, s:again, s:grass and s:storey besides). Pictures are named rund-<sheet>-<label> for the contact sheets.
 // The launch with Map Editor only is RunDMap.cs.
 using System;
 using System.Collections;
@@ -258,6 +258,26 @@ namespace BuildModeSelfTest
                     RundWhere(false, RundWindowNumber);
                     yield return RundSection(RundWindowNumber, RundWinLeftSection(), 400f, "things that left the menu");
                     yield return RundAfter(RundWindowNumber);
+                }
+                if (RunDWords.RunsShowcase(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundShowcaseSection(), 700f, "release pictures");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsSurvey(Words))
+                {
+                    RundWhere(false, RundSurveyNumber);
+                    yield return RundSection(RundSurveyNumber, RundSurveySection(), 2400f, "survey of the game's objects");
+                    yield return RundAfter(RundSurveyNumber);
+                }
+                // After every other: the world it saves is for a later launch.
+                if (RunDWords.RunsPaint(Words) || RunDWords.OnlyPaintCost(Words) || RunDWords.OnlyPaintOutside(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundPaintSection(), 3600f, "Paint Mode");
+                    yield return RundAfter(RundKeysNumber);
+                    if (RunDWords.RunsPaint(Words)) yield return Guard("paint: the world for a later launch", RundPaintKeep(), 150f);
                 }
                 Check("rund: the camera got everywhere it flew", _flyShort.Count == 0,
                     $"{_flyShort.Count} flights ended over 1 m short: {string.Join("; ", _flyShort.Take(8).ToArray())}");

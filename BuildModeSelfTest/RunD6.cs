@@ -1,6 +1,6 @@
 // Run D, section 6: roofs that fit themselves. Rooms are planted (floors with walls all
 // round) and the roof is put on by hand: two cells by three, four by four, an L that takes two, and a room that grew,
-// whose new roof takes the old one's place. The sizes are the plan's.
+// whose new roof takes the old one's place. The sizes are fixed expectations.
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -34,7 +34,7 @@ namespace BuildModeSelfTest
         private static List<Vector2Int> RundBlock(int wide, int deep) =>
             Enumerable.Range(0, wide).SelectMany(x => Enumerable.Range(0, deep).Select(y => new Vector2Int(x, y))).ToList();
 
-        /// <summary>A roof as the plan sizes it: its middle in cells, the longer side first, turned when that runs front to back.</summary>
+        /// <summary>A roof as it should be sized: its middle in cells, the longer side first, turned when that runs front to back.</summary>
         private static RundPart RundRoof(Vector3 p, float x, float z, float longer, float height, float shorter, bool turned, Vector2Int aim) => new RundPart
         {
             Key = "roof", Pos = p + new Vector3(4f * x, 4f, 4f * z), Aim = p + new Vector3(4f * aim.x, 5.5f, 4f * aim.y),
@@ -91,7 +91,7 @@ namespace BuildModeSelfTest
             var ready = new Outcome();
             yield return RundHold(p, "roof", ready);
             if (!ready.Ok) yield break;
-            // Aimed over the old roof: a cell without one gets a roof for the cells without one (plan 4.4, rule 3).
+            // Aimed over the old roof: a cell without one gets a roof for the cells without one.
             var grown = RundRoof(first, 0.5f, 1f, 12f, 3f, 8f, true, new Vector2Int(0, 0));
             yield return RundView(p, grown.Aim, first + new Vector3(2f, 0f, 4f), high);
             yield return RundSnaps(p, grown, ready);

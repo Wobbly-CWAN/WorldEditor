@@ -143,7 +143,9 @@ public class HandRulesTests
         var found = new List<string>();
         foreach (string mod in new[] { "BuildMode", "MapEditor" })
             foreach (string file in System.IO.Directory.GetFiles(System.IO.Path.Combine(Here(), "..", "..", mod), "*.cs"))
-                foreach (System.Text.RegularExpressions.Match m in named.Matches(System.IO.File.ReadAllText(file)))
+                // The click log is a developer's: no player reads it.
+                foreach (System.Text.RegularExpressions.Match m in named.Matches(
+                    System.IO.Path.GetFileName(file) == "ClickLog.cs" ? "" : System.IO.File.ReadAllText(file)))
                     found.Add(System.IO.Path.GetFileName(file) + ": " + m.Value);
         Assert.Empty(found);
     }
@@ -329,9 +331,31 @@ public class HandRulesTests
     [Fact]
     public void What_a_slot_would_replace_is_left_unseen_only_while_it_can_be_put_there()
     {
-        Assert.Equal(new[] { "wall", "roof" }, HandRules.Replaced("wall", new[] { "roof" }, null));
-        Assert.Empty(HandRules.Replaced("wall", new[] { "roof" }, "Something is in the way."));
-        Assert.Empty(HandRules.Replaced(null, null, null));
+        Assert.Equal(new[] { "wall", "roof" }, HandRules.Replaced("wall", new[] { "roof" }, null, null));
+        Assert.Empty(HandRules.Replaced("wall", new[] { "roof" }, null, "Something is in the way."));
+        Assert.Empty(HandRules.Replaced(null, null, null, null));
+    }
+
+    [Fact]
+    public void A_door_hides_its_wall_once_also_when_what_it_takes_is_another_door()
+    {
+        Assert.Equal(new[] { "wall" }, HandRules.Replaced("wall", null, "wall", null));
+        Assert.Equal(new[] { "door", "lamp", "wall" }, HandRules.Replaced("door", new[] { "lamp" }, "wall", null));
+        Assert.Empty(HandRules.Replaced("door", null, "wall", "There's one here already."));
+    }
+
+    [Theory]
+    [InlineData(true, "w", false, "w", "wall", false)]          // a plain wall: the door is added
+    [InlineData(true, "w", false, "w", "wall.door", false)]     // an empty doorway
+    [InlineData(true, "w", false, "w", "wall.window", true)]    // the window goes
+    [InlineData(true, "d", false, "w", "wall.door", true)]      // another door goes
+    [InlineData(true, "w", true, "w", "wall", true)]            // something hung goes
+    [InlineData(true, null, false, null, null, false)]          // a bare edge
+    [InlineData(false, "w", false, null, null, true)]           // anything but a door takes the place
+    [InlineData(false, null, true, null, null, true)]
+    public void A_door_that_only_adds_is_not_shown_as_taking_a_place(bool door, string taken, bool hung, string wall, string key, bool takes)
+    {
+        Assert.Equal(takes, HandRules.TakesPlace(door, taken, hung ? new[] { "lamp" } : null, wall, key));
     }
 
     // The four listed places don't change for one that's only a little cheaper.

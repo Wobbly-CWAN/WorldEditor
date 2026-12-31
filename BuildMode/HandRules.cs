@@ -1,6 +1,7 @@
 // What the buttons mean for a part that goes into slots: no game or Unity types, the offline tests compile it.
 using System;
 using System.Collections.Generic;
+using MapOverlay;
 
 namespace BuildModeMod
 {
@@ -214,16 +215,25 @@ namespace BuildModeMod
 
         /// <summary>
         /// The parts that would go if what's in the hand were put into a slot now, which aren't shown while it hangs there.
-        /// None while the slot refuses it.
+        /// None while the slot refuses it. <paramref name="wall"/>: a door's wall, which the drawn doorway stands for, also
+        /// when what is taken is the door in it.
         /// </summary>
-        internal static List<string> Replaced(string taken, string[] replaces, string reason)
+        internal static List<string> Replaced(string taken, string[] replaces, string wall, string reason)
         {
             var ids = new List<string>();
             if (reason != null) return ids;
             if (taken != null) ids.Add(taken);
             if (replaces != null) ids.AddRange(replaces);
+            if (wall != null && !ids.Contains(wall)) ids.Add(wall);
             return ids;
         }
+
+        /// <summary>
+        /// Whether something goes when it is put there. A door into a plain wall or an empty doorway only adds: the wall stays,
+        /// with an opening. A window in its place goes, and so does another door or a hung thing.
+        /// </summary>
+        internal static bool TakesPlace(bool door, string taken, string[] replaces, string wall, string wallKey) =>
+            replaces != null || taken != null && !(door && taken == wall && wallKey != Shapes.Window);
 
         internal static SlotLook LookOf(string reason, bool takesPlace) =>
             reason != null ? SlotLook.Refused : takesPlace ? SlotLook.TakesPlace : SlotLook.Free;

@@ -1,5 +1,5 @@
 // Run D's sections and words. No game and no Unity here:
-// tests/BuildModeTests compiles this file too, and tools/run-rund.sh reads Names and Written from it.
+// tests/BuildModeTests compiles this file too, and the launch script reads Names and Written from it.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -17,14 +17,14 @@ namespace BuildModeSelfTest
         private const string Section = "s:", ModsWord = "mods:";
 
         /// <summary>Section 7's three "B with something in the way" parts alone, the mission mark's section, the poses', the lamps',
-        /// the Build window's, the walls off the floors, the doors in walls, the things on them and the buttons' probe. s:doorsfix: the review's doorways and six doors walked; s:hungfix: only the walls review's checks
+        /// the Build window's, the walls off the floors, the doors in walls, the things on them and the buttons' probe. s:doorsfix: extra doorways and six doors walked; s:hungfix: only the later wall fixes' checks
         /// of those two. s:winleft: the Build window's things that left the menu.</summary>
         internal const string ShortB = "s:7b", Mark = "s:mark", Pose = "s:pose", Lamps = "s:lamps", Win = "s:win", Walls = "s:walls", Doors = "s:doors", Hung = "s:hung", DoorsFix = "s:doorsfix", HungFix = "s:hungfix", BtnProbe = "s:btnprobe", WinLeft = "s:winleft", Buttons = "s:buttons", Buttons2 = "s:buttons2", ButtonsFix = "s:buttonsfix", ButtonsFix2 = "s:buttonsfix2", ButtonsFix3 = "s:buttonsfix3", ButtonsFix4 = "s:buttonsfix4";
 
         /// <summary>The four keys and the roof tile's colour on a fitted roof (RunDKeys.cs).</summary>
         internal const string Keys = "s:keys";
 
-        /// <summary>One part each of the run of 2026-12-25 again: section 7's "building" alone, its "B with a car in the way",
+        /// <summary>One part each of the longer sections again: section 7's "building" alone, its "B with a car in the way",
         /// the streamed door, the Twister Ride and the ten lamps in a hall with the split screen. s:11spot: section 11's house moved
         /// onto a mission's place. s:doorpick: the three doors on a hinge picked up while open.</summary>
         internal const string Building7 = "s:7house", CarWay = "s:7car", Streamed = "s:doorstream", Twister = "s:twister", HallOnly = "s:lampten", Spot = "s:11spot", DoorPick = "s:doorpick";
@@ -52,12 +52,26 @@ namespace BuildModeSelfTest
 
         /// <summary>Version 0.2.0 (RunDStorey.cs): no upper wall shows under its floor.</summary>
         internal const string Storey = "s:storey";
+        /// <summary>Version 0.3.0 (RunDPaint.cs): Paint Mode.</summary>
+        internal const string Paint = "s:paint";
+
+        /// <summary>The timing parts alone, for a quiet PC: s:paint's part 5, and s:link's "link 10".</summary>
+        internal const string PaintCost = "s:paintcost", LinkCost = "s:linkcost";
+
+        /// <summary>s:paint's room and building checks and the outside by the room step alone.</summary>
+        internal const string PaintOutside = "s:paintoutside";
+
+        /// <summary>A painted house and four full HD pictures of it for the release (RunDShowcase.cs): only when named.</summary>
+        internal const string Showcase = "s:showcase";
+
+        /// <summary>Which of the game's objects work when placed (RunDSurvey.cs): only when named.</summary>
+        internal const string Survey = "s:survey";
 
         /// <summary>The roof tiles (RunDRoofs.cs): all of it, the points 1 to 5 with the pictures, or the rest. RoofsHigh is a
         /// part of its own that s:roofs doesn't have: against a higher wall (RunDRoofsHigh.cs).</summary>
         internal const string Roofs = "s:roofs", RoofsFirst = "s:roofsa", RoofsRest = "s:roofsb", RoofsHigh = "s:roofsc";
 
-        /// <summary>Point 10's presses on 16 and 100 tiles alone, against a floor's (RunDRoofs.cs).</summary>
+        /// <summary>The presses on 16 and 100 tiles alone, against a floor's (RunDRoofs.cs).</summary>
         internal const string RoofPress = "s:roofpress";
 
         /// <summary>One part each of s:win and of s:buttonsfix4: the window with three players, and the run through the opening Iron Doors.</summary>
@@ -72,7 +86,7 @@ namespace BuildModeSelfTest
 
         /// <summary>The words that name nothing: a typing mistake would else leave its part out without a sound.</summary>
         internal static string[] Unknown(IEnumerable<string> words) =>
-            words.Where(w => w.Length > 0 && w != "rund" && w != ModsWord + "both" && w != ModsWord + "build" && w != ShortB && w != Mark && w != Pose && w != Lamps && w != Win && w != Walls && w != Doors && w != Hung && w != DoorsFix && w != HungFix && w != BtnProbe && w != WinLeft && w != Roofs && w != RoofsFirst && w != RoofsRest && w != RoofsHigh && w != RoofPress && w != Buttons && w != Buttons2 && w != ButtonsFix && w != ButtonsFix2 && w != ButtonsFix3 && w != ButtonsFix4 && w != Keys && w != Ramp && w != RampRest && w != Near && w != NearCost && w != CopyAgain && w != Link && w != Grass && w != Storey && !Parts.Contains(w) && Number(w) == null).ToArray();
+            words.Where(w => w.Length > 0 && w != "rund" && w != ModsWord + "both" && w != ModsWord + "build" && w != ShortB && w != Mark && w != Pose && w != Lamps && w != Win && w != Walls && w != Doors && w != Hung && w != DoorsFix && w != HungFix && w != BtnProbe && w != WinLeft && w != Roofs && w != RoofsFirst && w != RoofsRest && w != RoofsHigh && w != RoofPress && w != Buttons && w != Buttons2 && w != ButtonsFix && w != ButtonsFix2 && w != ButtonsFix3 && w != ButtonsFix4 && w != Keys && w != Ramp && w != RampRest && w != Near && w != NearCost && w != CopyAgain && w != Link && w != Grass && w != Storey && w != Paint && w != PaintCost && w != LinkCost && w != PaintOutside && w != Showcase && w != Survey && !Parts.Contains(w) && Number(w) == null).ToArray();
 
         /// <summary>The sections after the start (0, which always runs): the named ones, else all.</summary>
         internal static int[] Asked(IEnumerable<string> words)
@@ -81,7 +95,7 @@ namespace BuildModeSelfTest
             return (named.Length == 0 && !words.Any(Lettered) ? Enumerable.Range(1, Names.Length - 1) : named).Where(n => n > 0).ToArray();
         }
 
-        private static bool Lettered(string word) => word == ShortB || word == Mark || word == Pose || word == Lamps || word == Win || word == Walls || word == Doors || word == Hung || word == DoorsFix || word == HungFix || word == BtnProbe || word == WinLeft || word == Roofs || word == RoofsFirst || word == RoofsRest || word == RoofsHigh || word == RoofPress || word == Buttons || word == Buttons2 || word == ButtonsFix || word == ButtonsFix2 || word == ButtonsFix3 || word == ButtonsFix4 || word == Keys || word == Ramp || word == RampRest || word == Near || word == NearCost || word == CopyAgain || word == Link || word == Grass || word == Storey || Parts.Contains(word);
+        private static bool Lettered(string word) => word == ShortB || word == Mark || word == Pose || word == Lamps || word == Win || word == Walls || word == Doors || word == Hung || word == DoorsFix || word == HungFix || word == BtnProbe || word == WinLeft || word == Roofs || word == RoofsFirst || word == RoofsRest || word == RoofsHigh || word == RoofPress || word == Buttons || word == Buttons2 || word == ButtonsFix || word == ButtonsFix2 || word == ButtonsFix3 || word == ButtonsFix4 || word == Keys || word == Ramp || word == RampRest || word == Near || word == NearCost || word == CopyAgain || word == Link || word == Grass || word == Storey || word == Paint || Parts.Contains(word) || word == PaintCost || word == LinkCost || word == PaintOutside || word == Showcase || word == Survey;
 
         /// <summary>The short section 7 is asked for, and the whole one isn't (it has the same parts).</summary>
         internal static bool RunsShortB(IEnumerable<string> words) => words.Contains(ShortB) && !Asked(words).Contains(7);
@@ -135,7 +149,7 @@ namespace BuildModeSelfTest
         internal static bool RunsHung(IEnumerable<string> words) =>
             words.Contains(Hung) || words.Contains(HungFix) || !words.Any(w => w.StartsWith(Section, StringComparison.Ordinal));
 
-        /// <summary>The short doors run (the review's doorways, six doors walked): s:doorsfix without s:doors.</summary>
+        /// <summary>The short doors run (extra doorways, six doors walked): s:doorsfix without s:doors.</summary>
         internal static bool OnlyDoorsFix(IEnumerable<string> words) => words.Contains(DoorsFix) && !words.Contains(Doors);
 
         /// <summary>The same for the things on walls.</summary>
@@ -169,9 +183,15 @@ namespace BuildModeSelfTest
         /// <summary>The near section with its cost part only: named, and s:near isn't.</summary>
         internal static bool OnlyNearCost(IEnumerable<string> words) => words.Contains(NearCost) && !words.Contains(Near);
         internal static bool RunsCopyAgain(IEnumerable<string> words) => words.Contains(CopyAgain);
-        internal static bool RunsLink(IEnumerable<string> words) => words.Contains(Link);
+        internal static bool RunsLink(IEnumerable<string> words) => words.Contains(Link) || words.Contains(LinkCost);
+        internal static bool OnlyLinkCost(IEnumerable<string> words) => words.Contains(LinkCost) && !words.Contains(Link);
         internal static bool RunsGrass(IEnumerable<string> words) => words.Contains(Grass);
         internal static bool RunsStorey(IEnumerable<string> words) => words.Contains(Storey);
+        internal static bool RunsPaint(IEnumerable<string> words) => words.Contains(Paint);
+        internal static bool OnlyPaintCost(IEnumerable<string> words) => words.Contains(PaintCost) && !words.Contains(Paint);
+        internal static bool OnlyPaintOutside(IEnumerable<string> words) => words.Contains(PaintOutside) && !words.Contains(Paint);
+        internal static bool RunsShowcase(IEnumerable<string> words) => words.Contains(Showcase);
+        internal static bool RunsSurvey(IEnumerable<string> words) => words.Contains(Survey);
         internal static bool RunsRampRest(IEnumerable<string> words) => words.Contains(RampRest);
 
         /// <summary>The keys: when named, or when no section is named at all.</summary>

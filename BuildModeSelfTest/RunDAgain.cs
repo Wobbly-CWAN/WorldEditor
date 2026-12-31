@@ -30,7 +30,7 @@ namespace BuildModeSelfTest
             {
                 yield return Guard("again 1: the game's own middle button", AgainBindings(p), 30f);
                 yield return Guard("again 2: a turned chair", AgainChair(p), 200f);
-                yield return Guard("again 3: Copy", AgainCopy(p), 120f);
+                yield return Guard("again 3: Copy", AgainCopy(p), 200f);
                 yield return Guard("again 4: the spawn point", AgainSpawn(p), 90f);
                 yield return Guard("again 5: a tree", AgainTree(p), 200f);
             }
@@ -242,6 +242,41 @@ namespace BuildModeSelfTest
                 yield return Tap(p, ModFlyButton.Back);
                 yield return Wait(1f);
             }
+            yield return AgainLamp(p);
+        }
+
+        // A ceiling lamp has two colours, shade and frame: the copy and the one by Z have both.
+        private IEnumerator AgainLamp(ModPlayer p)
+        {
+            var at = RundBare(_field + new Vector3(18f, 0f, 12f)) + Vector3.up * 3f;
+            var records = new StringBuilder();
+            LampLine(records, "again-lamp", Shapes.LampDome, at);
+            records.Length--;
+            records.Append(",\"colour\":\"red\",\"colour2\":\"blue\"}");
+            var ready = new Outcome();
+            yield return RundPlant("again 3, a ceiling lamp, red with a blue frame", records, ready);
+            if (!ready.Ok) yield break;
+            var lamp = RundLive("again-lamp");
+            var look = at - Vector3.up * (Shapes.Find(Shapes.LampDome).Sizes[0][1] / 2f);
+            yield return RundCamera(p, at + new Vector3(0f, -1f, -4f), look, "again 3, the lamp");
+            void Kept(string by)
+            {
+                var copy = BuildMode.HeldBy(p);
+                var colours = copy == null ? null : Overlay.LookOf(copy);
+                Check($"again 3: a copied lamp keeps its shade and its frame, by {by}",
+                    copy != null && copy != lamp && Overlay.CopyKey(copy) == Shapes.LampDome && colours.Colour == "red" && colours.Colour2 == "blue",
+                    copy == null ? "nothing in the hand" : $"{Named(copy)}, shade {colours.Colour}, frame {colours.Colour2}");
+            }
+            yield return Tap(p, ModFlyButton.TurnRight);
+            yield return AgainArrives(p, "the lamp's copy");
+            Kept("R");
+            yield return Tap(p, ModFlyButton.Back);
+            yield return Wait(1f);
+            yield return AgainZ();
+            yield return AgainArrives(p, "the lamp again");
+            Kept("Z");
+            yield return Tap(p, ModFlyButton.Back);
+            yield return Wait(1f);
         }
 
         private static bool AgainSaid(ModPlayer p, string line) =>

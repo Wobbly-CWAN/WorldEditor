@@ -1,4 +1,4 @@
-// Shared by the game probes (ShapeProbe.cs, and later ones). A probe answers questions for a plan: it logs and takes
+// Shared by the game probes (ShapeProbe.cs, and later ones). A probe answers questions about the game: it logs and takes
 // pictures, never adds a PASS or FAIL, and takes away everything it made. [SelfTest] Only = probes runs just them.
 using System;
 using System.Collections;
@@ -72,7 +72,7 @@ namespace BuildModeSelfTest
             return o;
         }
 
-        /// <summary>One material for every colour, from the game's own shader, with the water plan's fallbacks.</summary>
+        /// <summary>One material for every colour, from the game's own shader, with fallbacks.</summary>
         private Material ProbeMaterial(string tag)
         {
             Material source = null;

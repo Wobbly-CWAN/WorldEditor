@@ -62,6 +62,9 @@ namespace BuildModeSelfTest
                 if (back.Ok) yield return Guard("rund doors: a door streamed out open", DoorStreamed(), 300f);
                 if (back.Ok) yield return Guard("rund doors: beside a swinging door", BesideDoor(), 420f);
             }
+            // These plant records of their own, which takes the line-up away.
+            yield return Guard("rund doors: the preview is the result", DoorPreview(), 120f);
+            yield return Guard("rund doors: the wall comes back", DoorWallBack(), 240f);
             // Last: it takes the line-up away.
             yield return Guard("rund doors: the review's doorways", ReviewDoorways(), 300f);
             yield return EndCamera();
@@ -114,6 +117,240 @@ namespace BuildModeSelfTest
                 }
             }
             Info($"[rund] doors: {done} of {doors.Count} went into a wall");
+        }
+
+        private const string ShopDoorKey = "01976a571f2380245bc46941ac6d88a6";
+
+        // A door held at a wall with a paint on each side: the wall is shown as the doorway it becomes, and placing changes
+        // nothing that was seen. The two pictures are judged side by side.
+        private IEnumerator DoorPreview()
+        {
+            const string what = "rund doors: the preview is the result", wallId = "doors-preview-wall";
+            var p = Player(0);
+            var spot = RundBare(_field + new Vector3(0f, 0f, 22f));
+            var records = new StringBuilder();
+            RundLine(records, wallId, "wall", spot, 0f, 4f, 4f, 0.25f, "red");
+            records.Length--;
+            records.Append(",\"back\":{\"colour\":\"blue\"}}");
+            var ready = new Outcome();
+            yield return RundPlant(what, records, ready);
+            if (!ready.Ok) yield break;
+            var slot = RundMap().For(ShopDoorKey).FirstOrDefault(s => s.Kind == SlotKind.Door && s.Wall == wallId);
+            Check($"{what}: the wall offers a place", slot != null);
+            if (slot == null) yield break;
+            var holding = new Outcome();
+            yield return RundHold(p, ShopDoorKey, holding);
+            if (!holding.Ok) yield break;
+            var aim = RundFace(slot);
+            // At 45 degrees to the wall, so its thickness and the door's are seen.
+            yield return WallView(p, aim, aim + new Vector3(4.5f, 2f, -4.5f));
+            RundMeant(p, slot);
+            yield return Wait(1f);
+
+            var hands = (IDictionary)typeof(Overlay).GetField("DoorHands",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetValue(null);
+            GameObject Ghost() => hands.Values.Cast<object>().Select(h => (GameObject)h.GetType()
+                .GetField("Go", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(h)).FirstOrDefault(g => g != null);
+            var ghost = Ghost();
+            Check($"{what}: a doorway is drawn round the held door, outlined green", ghost != null && RundOutline(p) == "green",
+                $"{(ghost == null ? "none" : "drawn")}, outline {RundOutline(p)}, '{RundTitle(p)}'");
+            if (ghost == null) yield break;
+            var mesh = ghost.GetComponent<MeshFilter>().sharedMesh;
+            var at = ghost.transform.position;
+            var turn = ghost.transform.rotation;
+            var drawn = RundLive(wallId).GameObject.GetComponentsInChildren<Renderer>(true);
+            Check($"{what}: the wall itself isn't seen", drawn.Length > 0 && drawn.All(r => !r.enabled), $"{drawn.Count(r => r.enabled)} of {drawn.Length} shown");
+            yield return Shot("rund-doorpreview-1-held");
+
+            var made = new List<string>();
+            yield return WallPress(p, made, what);
+            if (made.Count == 0) yield break;
+            // The next door in the hand goes, so only what was put is seen.
+            yield return Tap(p, ModFlyButton.Back);
+            yield return Wait(1f);
+            yield return Shot("rund-doorpreview-2-placed");
+            _store.Flush();
+            var wall = RundLive(wallId)?.GameObject;
+            var placed = wall == null ? null : wall.GetComponent<MeshFilter>();
+            Check($"{what}: the drawn doorway is gone", Ghost() == null && hands.Count == 0, $"{hands.Count} hands");
+            Check($"{what}: the doorway made has the drawn one's mesh, place and turn", placed != null && placed.sharedMesh == mesh
+                && Vector3.Distance(wall.transform.position, at) < 1e-4f && Quaternion.Angle(wall.transform.rotation, turn) < 0.1f,
+                placed == null ? "no wall" : $"mesh '{placed.sharedMesh?.name}' for '{mesh?.name}', {Vector3.Distance(wall.transform.position, at):F5} m, {Quaternion.Angle(wall.transform.rotation, turn):F3} degrees");
+            var record = RunaItem(wallId);
+            Check($"{what}: the wall's record is a doorway with both its paints", record?.Key == "wall.door" && record.Colour == "red" && record.Back?.Colour == "blue",
+                $"'{record?.Key}', '{record?.Colour}', back '{record?.Back?.Colour}'");
+
+            var undone = new Outcome();
+            yield return RunaStep(p, true, undone);
+            yield return Wait(2f);
+            _store.Flush();
+            record = RunaItem(wallId);
+            Check($"{what}: one undo brings the full wall back with both paints", undone.Ok && record?.Key == "wall" && record.Hole == null
+                && record.Colour == "red" && record.Back?.Colour == "blue" && RunaItem(made[0]) == null,
+                $"{undone.Detail}; '{record?.Key}', '{record?.Colour}', back '{record?.Back?.Colour}'");
+        }
+
+        // A door taken out of a wall it made a doorway of gives the wall back: moved by hand, and deleted with the character
+        // standing in the opening. A Doorway piece stays one. The door-in and door-gone pictures are judged side by side.
+        private IEnumerator DoorWallBack()
+        {
+            const string what = "rund doors: the wall comes back", wallId = "doors-back-wall", freshId = "doors-back-fresh", wayId = "doors-back-way";
+            var p = Player(0);
+            var spot = RundBare(_field + new Vector3(6f, 0f, 30f));
+            var records = new StringBuilder();
+            foreach (var (id, key, at) in new[] { (wallId, "wall", spot), (freshId, "wall", RundBare(spot + new Vector3(8f, 0f, 0f))),
+                (wayId, "wall.door", RundBare(spot + new Vector3(-10f, 0f, 0f))) })
+            {
+                RundLine(records, id, key, at, 0f, 4f, 4f, 0.25f, "red");
+                records.Length--;
+                records.Append(",\"back\":{\"colour\":\"blue\"}}");
+            }
+            var ready = new Outcome();
+            yield return RundPlant(what, records, ready);
+            if (!ready.Ok) yield break;
+
+            var made = new List<string>();
+            yield return DoorBackPut(p, wallId, made, what);
+            if (made.Count == 0) yield break;
+            string door = made[0];
+            var wall = RundLive(wallId).GameObject.transform;
+            var middle = wall.position;
+            var front = wall.forward;
+            var aim = middle + Vector3.up * 2f;
+            var from = aim + new Vector3(4.5f, 2f, -4.5f);
+            yield return WallView(p, aim, from);
+            yield return Shot("rund-doorpreview-3-door-in");
+            var stood = RundPoint(RunaItem(door).Pos);
+            bool Open()
+            {
+                var live = RundLive(wallId).GameObject.transform;
+                return !Physics.RaycastAll(live.position + live.rotation * new Vector3(0f, 1f, -1f), live.forward, 2f, ~0,
+                    QueryTriggerInteraction.Ignore).Any(h => h.collider.transform.IsChildOf(live));
+            }
+            bool Whole()
+            {
+                var record = RunaItem(wallId);
+                var live = RundLive(wallId)?.GameObject.GetComponent<MeshFilter>();
+                var fresh = RundLive(freshId)?.GameObject.GetComponent<MeshFilter>();
+                return record?.Key == "wall" && record.Hole == null && record.Was == null && record.Colour == "red" && record.Back?.Colour == "blue"
+                    && live != null && fresh != null && live.sharedMesh == fresh.sharedMesh && !Open();
+            }
+            string Wall()
+            {
+                var record = RunaItem(wallId);
+                return $"'{record?.Key}', was '{record?.Was}', '{record?.Colour}', back '{record?.Back?.Colour}', "
+                    + $"mesh '{RundLive(wallId)?.GameObject.GetComponent<MeshFilter>()?.sharedMesh?.name}', open {(RundLive(wallId) != null && Open())}";
+            }
+            Check($"{what}: the door's wall is a doorway that remembers the wall", RunaItem(wallId)?.Key == "wall.door" && RunaItem(wallId).Was == "wall" && Open(), Wall());
+
+            // Picked up and put down 5 m away, on no wall.
+            var flying = new Outcome();
+            yield return RundFly(p, what, flying);
+            if (!flying.Ok) yield break;
+            var up = new Outcome();
+            yield return PickUp(LocalPc(), p, RundLive(door), up);
+            Check($"{what}: the door is picked up", up.Ok, $"'{RundTitle(p)}'");
+            if (!up.Ok) yield break;
+            yield return LookAt(p, RundBare(middle - front * 5f));
+            yield return Wait(0.5f);
+            yield return Tap(p, ModFlyButton.Use);
+            yield return Wait(3f);
+            if (BuildMode.HeldBy(p) != null) yield return Tap(p, ModFlyButton.Back);
+            yield return Wait(1f);
+            _store.Flush();
+            var moved = RunaItem(door)?.Pos;
+            Check($"{what}: the door is put down away from the wall", moved != null && Vector3.Distance(RundPoint(moved), stood) > 2f,
+                moved == null ? "no record" : $"{Vector3.Distance(RundPoint(moved), stood):F2} m");
+            Check($"{what}: moved away, the wall is whole in its paints", Whole(), Wall());
+            yield return WallView(p, aim, from);
+            yield return Shot("rund-doorpreview-4-door-gone");
+            var step = new Outcome();
+            yield return DoorBackStep(p, true, door, true, step);
+            var back = RunaItem(door)?.Pos;
+            Check($"{what}: one undo brings the doorway and the door back", step.Ok && RunaItem(wallId)?.Key == "wall.door" && Open()
+                && back != null && Vector3.Distance(RundPoint(back), stood) < 0.1f, $"{step.Detail}; {Wall()}");
+
+            // Deleted from its window while the character stands in the opening.
+            yield return DoorOnFoot();
+            yield return StandUp(LocalPc(), middle, middle + front);
+            var stoodIn = LocalPc().GetPlayerTransform().position;
+            yield return RundFly(p, what, flying);
+            if (!flying.Ok) yield break;
+            yield return DoorBackDelete(p, door, middle + Vector3.up * 2.5f, front, what);
+            yield return Wait(2f);
+            var hips = LocalPc().GetPlayerTransform().position;
+            var local = Quaternion.Inverse(RundLive(wallId).GameObject.transform.rotation) * (hips - middle);
+            Check($"{what}: deleted, the wall is whole", RunaItem(door) == null && Whole(), Wall());
+            Check($"{what}: the character in the opening isn't inside the wall, nor thrown",
+                !(Mathf.Abs(local.x) < 2f && Mathf.Abs(local.z) < 0.125f && local.y > 0f && local.y < 4f) && Vector3.Distance(hips, stoodIn) < 2f,
+                $"at {local.ToString("F2")} of the wall, moved {Vector3.Distance(hips, stoodIn):F2} m");
+            // A wall doesn't come back onto somebody: still in the opening, the undo is refused; then he goes away.
+            if (Mathf.Abs(local.x) < 2.3f && Mathf.Abs(local.z) < 0.42f)
+                RunaRefused(p, "Someone is standing there.", Overlay.UndoCount(p), "the wall comes back, the character in the opening");
+            else Info($"{what}: pushed clear of the opening, at {local.ToString("F2")} of the wall");
+            yield return DoorOnFoot();
+            yield return StandUp(LocalPc(), OnGround(_field), middle);
+            yield return DoorBackStep(p, true, door, true, step);
+            Check($"{what}: deleted, one undo brings both back", step.Ok && RunaItem(wallId)?.Key == "wall.door" && Open(), $"{step.Detail}; {Wall()}");
+            yield return DoorBackStep(p, false, door, false, step);
+            Check($"{what}: one redo takes both again", step.Ok && RunaItem(door) == null && Whole(), $"{step.Detail}; {Wall()}");
+            yield return DoorOnFoot();
+            yield return StandUp(LocalPc(), OnGround(_field), middle);
+            yield return RundFly(p, what, flying);
+            if (!flying.Ok) yield break;
+
+            var other = new List<string>();
+            yield return DoorBackPut(p, wayId, other, $"{what}, a Doorway piece");
+            if (other.Count == 0) yield break;
+            var way = RundLive(wayId).GameObject.transform;
+            yield return DoorBackDelete(p, other[0], way.position + Vector3.up * 2.5f, way.forward, $"{what}, a Doorway piece");
+            yield return Wait(2f);
+            _store.Flush();
+            var kept = RunaItem(wayId);
+            Check($"{what}: a Doorway piece stays a doorway", RunaItem(other[0]) == null && kept?.Key == "wall.door" && kept.Hole != null,
+                $"'{kept?.Key}', {(kept?.Hole == null ? "no opening" : Numbers(kept.Hole))}");
+        }
+
+        // A Shop Door from the hand into that wall; the next one in the hand is put away.
+        private IEnumerator DoorBackPut(ModPlayer p, string wallId, List<string> made, string what)
+        {
+            var slot = RundMap().For(ShopDoorKey).FirstOrDefault(s => s.Kind == SlotKind.Door && s.Wall == wallId);
+            Check($"{what}: the wall offers a place", slot != null);
+            if (slot == null) yield break;
+            var holding = new Outcome();
+            yield return RundHold(p, ShopDoorKey, holding);
+            if (!holding.Ok) yield break;
+            var aim = RundFace(slot);
+            yield return WallView(p, aim, aim + new Vector3(4.5f, 2f, -4.5f));
+            RundMeant(p, slot);
+            yield return Wait(1f);
+            yield return WallPress(p, made, what);
+            yield return Tap(p, ModFlyButton.Back);
+            yield return Wait(1f);
+        }
+
+        private IEnumerator DoorBackDelete(ModPlayer p, string door, Vector3 aim, Vector3 front, string what)
+        {
+            var open = new Outcome();
+            yield return RundChange(p, aim, aim + front, aim.y + 6f, what + ", the door", open);
+            if (!open.Ok) yield break;
+            if (!RundPressRow(p, "Delete", what)) yield break;
+            yield return Wait(1f);
+            KitProbe.Window(p)?.Close();
+            yield return Frames(5);
+            _store.Flush();
+            Check($"{what}: the door is deleted", RunaItem(door) == null, open.Detail);
+        }
+
+        // One undo or redo, then until the door is there again, or gone.
+        private IEnumerator DoorBackStep(ModPlayer p, bool undo, string door, bool there, Outcome result)
+        {
+            yield return RunaStep(p, undo, result);
+            var came = new Outcome();
+            yield return RunaWait(() => (RundLive(door) is ModWorldObject d && !d.IsHeld) == there, 30f, there ? "the door again" : "the door gone", came);
+            yield return Wait(2f);
+            _store.Flush();
+            result.Ok = result.Ok && came.Ok;
         }
 
         private void DoorOpening(string name, string id, PieceSpec piece)
@@ -360,7 +597,8 @@ namespace BuildModeSelfTest
             if (edge != null)
             {
                 yield return Begin(p, on);
-                if (on.Ok) yield return PieceInto(p, HouseGate, edge, gates, "rund doors, the house's gate");
+                // From outside its own edge: nothing is picked through a wall.
+                if (on.Ok) yield return PieceInto(p, HouseGate, edge, gates, "rund doors, the house's gate", from: new Vector3(0f, 5f, 7f));
                 yield return Tap(p, ModFlyButton.Back);
                 yield return Wait(1f);
             }
@@ -708,14 +946,14 @@ namespace BuildModeSelfTest
             Check($"{what}: far away, all three are taken away", gone.Ok, away.Ok ? $"{all.Count(id => RundLive(id) != null)} still there after 40 s" : away.Detail);
             bool Stands(string id) => RundLive(id) is ModWorldObject o && !o.IsHeld;
             var got = new Outcome();
-            // Refused and let through only if a Gong comes after the door: without that line the round proves nothing.
             using (var log = new LogCapture(true))
             {
                 var back = new Outcome();
                 yield return RunaField(back);
                 if (!back.Ok) yield break;
                 yield return RunaWait(() => all.All(Stands), 45f, "the door and both Gongs", got);
-                Check($"{what}: the test's: a Gong came back after the door", log.Lines.Any(l => l.Contains("stands beside a door of ours")));
+                // Which loads first can't be forced; the undo below is the case where the door stands already.
+                Info($"{what}: this time a Gong came after the door: {(log.Lines.Any(l => l.Contains("stands beside a door of ours")) ? "yes" : "no")}");
             }
             Check($"{what}: back, the door and both Gongs stand", got.Ok, $"{all.Count(Stands)} of 3 stand, {all.Count(id => RundLive(id) != null)} made");
             if (!got.Ok) yield break;
@@ -723,8 +961,32 @@ namespace BuildModeSelfTest
             Check($"{what}: their records are as they were", Places() == before, $"{before} before, {Places()} after");
 
             // The Gongs are 3.2 m wide and stand across the doorway: they go before anyone walks through it.
-            foreach (string id in gongIds) Check($"{what}: a Gong is deleted", Overlay.Delete(RundLive(id)));
+            foreach (string id in gongIds) Check($"{what}: a Gong is deleted", Overlay.Delete(RundLive(id), p, "Gong deleted"));
             // Longer than elsewhere: DoorWalked takes how the leaf is now for shut, and the Gongs may have pushed it.
+            yield return Wait(5f);
+            // Back by undo, the same road as loading, with the door standing already.
+            using (var log = new LogCapture(true))
+            {
+                var first = new Outcome();
+                var second = new Outcome();
+                yield return RunaStep(p, true, first);
+                yield return RunaStep(p, true, second);
+                var both = new Outcome();
+                yield return RunaWait(() => all.All(Stands), 45f, "both Gongs beside the door again", both);
+                Check($"{what}: both Gongs come back while the door stands", first.Ok && second.Ok && both.Ok,
+                    $"{first.Detail}, {second.Detail}; {all.Count(Stands)} of 3 stand");
+                Check($"{what}: a Gong came back after the door", log.Lines.Any(l => l.Contains("stands beside a door of ours")));
+                if (!both.Ok) yield break;
+            }
+            yield return Wait(1f);   // a thing can't be deleted in the frame it was made
+            bool cleared = true;
+            foreach (string id in gongIds)
+            {
+                bool deleted = Overlay.Delete(RundLive(id));
+                Check($"{what}: a Gong is deleted again", deleted);
+                cleared &= deleted;
+            }
+            if (!cleared) yield break;   // the door isn't judged with a Gong in it
             yield return Wait(5f);
             yield return DoorOnFoot();
             yield return DoorWalked(door, wallId, piece, what + ", the door", 1f);

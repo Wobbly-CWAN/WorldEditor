@@ -29,7 +29,7 @@ namespace BuildModeSelfTest
 
         public SelfTest()
         {
-            // Run B's loop after a crash (RunBLoop.cs); tools/run-runb.sh sets them.
+            // Run B's loop after a crash (RunBLoop.cs); the launch script sets them.
             _loopDone = BindConfig("SelfTest", "LoopDone", "", "Run B's loop: ids (first 12 characters) that are done.");
             _loopSuspects = BindConfig("SelfTest", "LoopSuspects", "", "Run B's loop: ids to do one by one.");
             _loopStart = BindConfig("SelfTest", "LoopStart", "1", "Run B's loop: which start of the game this is, for the pictures' names.");
@@ -73,6 +73,16 @@ namespace BuildModeSelfTest
 
         private IEnumerator AllChecks()
         {
+            if (Words.Contains("runmigbuild"))   // RunDMigrate*.cs: nothing else runs in its launch
+            {
+                yield return Guard("runmigbuild", MigBuild(), 3500f);
+                yield break;
+            }
+            if (Words.Contains("migcheck"))   // RunDMigrate*.cs: nothing else runs in its launch
+            {
+                yield return Guard("migcheck", MigCheck(), 3500f);
+                yield break;
+            }
             if (Words.Contains("rund"))   // RunD.cs: nothing else runs in its launch
             {
                 yield return Guard("rund", RunD(), 6500f);

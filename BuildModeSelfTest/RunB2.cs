@@ -1,5 +1,5 @@
 // Run B2, Only = runb2: what Run B didn't prove, after its fixes.
-// Only = "runb2 full" (Game Pass) adds what that edition has never shown of slice 5. The safety is Run B's (RunB.cs).
+// Only = "runb2 full" (Game Pass) adds what that edition has never shown of placing. The safety is Run B's (RunB.cs).
 // Every section starts from a cleared place and clears up after itself, also when it fails.
 using System;
 using System.Collections;
@@ -19,7 +19,7 @@ namespace BuildModeSelfTest
         private const string B2FromLoopSpider = "11d68a2f43444324899a4ea1544cb980";
         private const string SbCaterpillar = "fec8d475006b2f146946204af8893ca7";
 
-        // The rest of the 18 standing things with scripts that require each other (plan section 2): 11 beds, Wind Turbine,
+        // The rest of the 18 standing things with scripts that require each other: 11 beds, Wind Turbine,
         // Crazy Golf Hole 6, Seesaw, Roller Coaster Carts. Double Bed Blue, Windmill and Caterpillar are in sections 4 and 5.
         private static readonly string[] B2Pairs =
         {
@@ -30,7 +30,7 @@ namespace BuildModeSelfTest
             "a31d4cbf8f5479145a4f813c2b334e7f", "93be67ab520df324aa039975563241ab", "76d5cb2ef26e25343b51eb68dc00919b",
         };
 
-        /// <summary>What the loop of 2026-12-24 couldn't settle: refused or bad there, or its pivot is far from what it shows.</summary>
+        /// <summary>What the loop (RunBLoop.cs) couldn't settle: refused or bad there, or its pivot is far from what it shows.</summary>
         private static readonly string[] B2FromLoop =
         {
             "11d68a2f43444324899a4ea1544cb980", "8e997eb4b426e57459f9ab4cb63f0a04", "84a17a7ba8244b540bc75a99794a121e",

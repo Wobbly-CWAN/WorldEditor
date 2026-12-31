@@ -39,13 +39,13 @@ namespace BuildModeSelfTest
         }
 
         // By hand into the slot: looks at its aim point from 6 m in front and presses.
-        private IEnumerator PieceInto(ModPlayer p, string key, Slot slot, List<string> made, string what, bool turned = false)
+        private IEnumerator PieceInto(ModPlayer p, string key, Slot slot, List<string> made, string what, bool turned = false, Vector3? from = null)
         {
             var ready = new Outcome();
             yield return RundHold(p, key, ready);
             if (!ready.Ok) yield break;
             var aim = RundFace(slot);
-            yield return WallView(p, aim, aim + new Vector3(0f, 5f, -7f));
+            yield return WallView(p, aim, aim + (from ?? new Vector3(0f, 5f, -7f)));
             RundMeant(p, slot);
             if (turned)
             {

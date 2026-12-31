@@ -16,6 +16,7 @@ namespace BuildModeMod
         internal sealed class Thing
         {
             internal string Key, Colour, Colour2;
+            internal Paint Back;   // a two-sided wall's other side
             internal float[] Size, Hole;
             internal float Yaw;
         }
@@ -65,7 +66,7 @@ namespace BuildModeMod
             (player.GameController as PlayerController)?.GetPlayerControllerInputManager()?.GetRewiredPlayer();
 
         private static bool Window(ModPlayer player) => BuildMenu.IsOpen(player) || ColourWindow.IsOpen(player)
-            || FurnitureWindow.IsOpen(player) || DeleteQuestion.IsOpen(player) || ModMenu.IsOpen(player);
+            || FurnitureWindow.IsOpen(player) || DeleteQuestion.IsOpen(player) || ModMenu.IsOpen(player) || PaintWindow.IsOpen(player);
 
         private static bool HandFull(BuildMode.Session s) => s.Held != null || s.Taking || s.Next != null;
 
@@ -113,7 +114,7 @@ namespace BuildModeMod
             var last = Of(s.Player);
             return new Thing
             {
-                Key = key, Colour = look?.Colour, Colour2 = look?.Colour2,
+                Key = key, Colour = look?.Colour, Colour2 = look?.Colour2, Back = look?.Back,
                 Size = copy == null ? null : size ?? Overlay.ShapeSize(held), Hole = copy == null ? null : Overlay.ShapeHole(held),
                 Yaw = AgainRules.Kept(!putDown && s.CameByItself, key, AgainRules.Yaw(rotation.x, rotation.y, rotation.z, rotation.w), last?.Key, last?.Yaw ?? 0f),
             };

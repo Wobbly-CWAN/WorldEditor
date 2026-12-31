@@ -49,14 +49,17 @@ namespace BuildModeSelfTest
                 foreach (var id in planted.Select(x => x.Item1).Concat(new[] { "ln-lamp" }))
                     _linkAt[id] = Overlay.LinkEnd(id) ?? Box(RundLive(id).GameObject).center;
 
-                yield return Guard("link 1-2: the row and the clicks", LinkClicks(p), 120f);
-                yield return Guard("link 3: what doesn't work", LinkNot(p), 60f);
-                yield return Guard("link 4: an open door", LinkOpen(p), 60f);
-                yield return Guard("link 5: the other keys, and Back", LinkKeys(p), 60f);
-                yield return Guard("link 6: pointing, and the pictures", LinkPictures(p), 90f);
-                yield return Guard("link 7: a button in the hand", LinkHeld(p), 90f);
-                yield return Guard("link 8: far off", LinkFar(p), 60f);
-                yield return Guard("link 9: a second player", LinkSecond(p), 150f);
+                if (!RunDWords.OnlyLinkCost(Words))
+                {
+                    yield return Guard("link 1-2: the row and the clicks", LinkClicks(p), 120f);
+                    yield return Guard("link 3: what doesn't work", LinkNot(p), 60f);
+                    yield return Guard("link 4: an open door", LinkOpen(p), 60f);
+                    yield return Guard("link 5: the other keys, and Back", LinkKeys(p), 60f);
+                    yield return Guard("link 6: pointing, and the pictures", LinkPictures(p), 90f);
+                    yield return Guard("link 7: a button in the hand", LinkHeld(p), 90f);
+                    yield return Guard("link 8: far off", LinkFar(p), 60f);
+                    yield return Guard("link 9: a second player", LinkSecond(p), 150f);
+                }
                 yield return Guard("link 10: cost", LinkCost(p), 90f);
             }
             finally

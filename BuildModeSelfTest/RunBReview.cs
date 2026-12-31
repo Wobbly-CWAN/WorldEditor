@@ -1,4 +1,4 @@
-// Run B section 8, the cases from the review before the run: a traffic light and a
+// Run B section 8, extra cases: a traffic light and a
 // pet bed away and back, one each, also a broken traffic light; a pet whose bed is deleted; what lit looks-only things
 // cost at night.
 using System;

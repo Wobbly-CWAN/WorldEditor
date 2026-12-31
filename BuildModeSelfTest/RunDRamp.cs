@@ -107,7 +107,17 @@ namespace BuildModeSelfTest
             if (BuildMode.HeldBy(p) != null) yield return Tap(p, ModFlyButton.Back);
         }
 
+        // The slope it finds is often on a road: no cars while someone stands there.
         private IEnumerator RampStands(RampHouse h)
+        {
+            var traffic = UnityEngine.Object.FindObjectOfType<TrafficManager>();
+            if (traffic != null) traffic.SetTrafficEnabled(false);
+            Info($"[ramp] traffic off: {traffic != null}");
+            try { yield return RampStandsNow(h); }
+            finally { if (traffic != null) traffic.SetTrafficEnabled(true); }
+        }
+
+        private IEnumerator RampStandsNow(RampHouse h)
         {
             var p = Player(0);
             Info($"[ramp] physics step {Time.fixedDeltaTime:F4} s");
@@ -187,10 +197,12 @@ namespace BuildModeSelfTest
             yield return Wait(2f);
             var first = Hips();
             float from = Along();
+            var side = Vector3.Cross(Vector3.up, up);
+            float aside = Vector3.Dot(first - foot, side);
             yield return Wait(5f);
             float went = Flat2(first, Hips()), to = Along();
-            bool inside = from > 0.2f && from < run - 0.1f && to > 0.2f;
-            string stood = $"{went:F2} m in 5 s, from {from:F2} to {to:F2} of {run:F2} m";
+            bool inside = from > 0.2f && from < run - 0.1f && to > 0.2f && Mathf.Abs(aside) < 1.9f;   // the ramp is 4 m wide
+            string stood = $"{went:F2} m in 5 s, from {from:F2} to {to:F2} of {run:F2} m, {aside:F2} m beside the middle, hips {first.y - foot.y:F2} m over the foot";
             if (ours) Check($"{what}: one stands still halfway", inside && went < 0.2f && Awake(), stood);
             else if (way == "0.1.0") Check($"{what}: without the hold one slides (the measure sees it)", from < 0.2f || went >= 0.5f, stood);
             else Info($"[ramp] {what}: standing {stood}");

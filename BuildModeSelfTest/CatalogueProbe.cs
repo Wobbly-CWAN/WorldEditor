@@ -110,7 +110,7 @@ namespace BuildModeSelfTest
             "reward|70414e6478db30e42891662095cc848a|Worm_Dynamic",
         };
 
-        // Components a copy must not keep (plan 1.3 step 1), the museum piece first while its GUID is still the old one.
+        // Components a copy must not keep, the museum piece first while its GUID is still the old one.
         private static readonly string[] CatRemove =
         {
             "MuseumArtifact", "MoneyBag", "PuzzleCoin", "MineOre", "IceCreamScoop", "CandyCane", "GarbageBag",
@@ -168,6 +168,7 @@ namespace BuildModeSelfTest
         /// counted), so every Run list checks again in the world (RunLocked).</summary>
         protected override void BeforeWorld()
         {
+            if (Words.Contains("migcheck")) { MigBefore(); return; }
             if (!RunWords.NewWorld(_only.Value)) return;
             CatSay($"run-word-rule: '{_only.Value}' plays a world of its own");
             // The kit loads the slot even when this throws, so the gate goes in whatever happens before it.
@@ -735,7 +736,7 @@ namespace BuildModeSelfTest
 
         // ------------------------------------------------------------------ spawning, harmless
 
-        /// <summary>Plan 1.3, in the frame the object is made. Returns the GUIDs the prefab gave it. Throws when the object
+        /// <summary>In the frame the object is made. Returns the GUIDs the prefab gave it. Throws when the object
         /// isn't harmless afterwards.</summary>
         private List<Guid> CatHarmless(GameObject go)
         {

@@ -295,8 +295,14 @@ namespace BuildModeMod
                 return;
             }
             if (id == null) return;
-            Last[s.Index].Took(id);
-            if (Saved[s.Index].Value != Last[s.Index].Text) Saved[s.Index].Value = Last[s.Index].Text;
+            Used(s.Index, id);
+        }
+
+        /// <summary>A colour this player chose, here or in the paint window: first of the "last used" row.</summary>
+        internal static void Used(int index, string id)
+        {
+            Last[index].Took(id);
+            if (Saved[index].Value != Last[index].Text) Saved[index].Value = Last[index].Text;
         }
 
         private static void Same(Shown s)

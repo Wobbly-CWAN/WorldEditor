@@ -111,7 +111,7 @@ namespace BuildModeMod
         {
             new ModHint(ModFlyButton.Use, "Take this colour"), new ModHint(ModFlyButton.Extra1, "Other part"), new ModHint(ModFlyButton.Back, "Back"),
         };
-        private const float ReadEvery = 0.2f;
+        internal const float ReadEvery = 0.2f;
 
         // The eyedropper: the colour window is away, and this is what it asked for.
         internal sealed class Picking
@@ -178,12 +178,15 @@ namespace BuildModeMod
             internal float ActedAt = float.MinValue;   // when this player last pressed something or flew
             internal readonly BuildingHand.State Building = new BuildingHand.State();
             internal Linking.State Link = new Linking.State();
+            internal bool Painting, PaintFromBuild;   // Paint Mode is on; it was entered from building, so Back returns there
+            internal readonly PaintMode.State Paint = new PaintMode.State();
         }
 
         // The same again after a put-down: asked for while the thing was still in the hand.
         internal sealed class Next
         {
             internal string Key, Colour, Colour2;
+            internal Paint Back;   // a two-sided wall's other side
             internal float[] Size, Hole;
         }
 
@@ -197,6 +200,7 @@ namespace BuildModeMod
         {
             internal int Frame;
             internal float Since;
+            internal bool Paint;
         }
 
         private const string FailedDelete = "Couldn't delete it. Try again.";
@@ -215,6 +219,7 @@ namespace BuildModeMod
         internal static int Ends;
         internal static ModFlyEnd LastEnd;
         internal static Session SessionOf(ModPlayer p) => p != null && Sessions.TryGetValue(p, out var s) ? s : null;
+        internal static IEnumerable<Session> All => Sessions.Values;
 
         /// <summary>A window or a question of ours has just closed: its press mustn't leave or pick anything up.</summary>
         internal static void Settle(ModPlayer p)
@@ -247,24 +252,59 @@ namespace BuildModeMod
                 foreach (var button in Buttons) acts |= s.Camera.Pressed(button) || s.Camera.HeldFor(button) > 0f;
                 if (acts) s.ActedAt = Time.unscaledTime;
                 busy |= s.Held != null || s.Taking || s.Next != null || s.JustPut != null || s.Pick != null || s.Fine.Busy || Linking.Busy(s)
+                    || s.Paint.Stroke != null
                     || Time.unscaledTime - s.ActedAt < IconPace.ActedFor;
             }
             return busy;
         }
 
+        /// <summary>Nothing in the hand, on its way or half done: Paint Mode can start.</summary>
+        internal static bool CanPaintNow(Session s) => s.Held == null && !s.Taking && s.Next == null && s.JustPut == null && s.Pick == null
+            && s.DeleteNext == null && !s.Fine.Busy && !s.Building.Busy && !Linking.Busy(s);
+
         /// <summary>Flying, or about to start.</summary>
         internal static bool IsBuilding(ModPlayer p) => p != null && (Sessions.ContainsKey(p) || Pending.ContainsKey(p));
 
-        /// <summary>From the Tab menu: close it, then start once it's gone.</summary>
-        internal static void Request(ModPlayer player)
+        /// <summary>
+        /// From the Tab menu: close it, then start once it's gone, painting when asked. For a player who already flies it
+        /// switches between building and painting.
+        /// </summary>
+        internal static void Request(ModPlayer player, bool paint = false)
         {
-            if (player == null || IsBuilding(player)) return;
+            if (player == null) return;
+            if (Sessions.TryGetValue(player, out var running))
+            {
+                Switch(running, paint);
+                return;
+            }
+            if (Pending.ContainsKey(player)) return;
             if (!Overlay.CanEdit) { Say(player, Overlay.WhyNot); return; }
-            Pending[player] = new Waiting { Frame = Time.frameCount, Since = Time.realtimeSinceStartup };
+            Pending[player] = new Waiting { Frame = Time.frameCount, Since = Time.realtimeSinceStartup, Paint = paint };
             ModMenu.Close(player);
         }
 
-        internal static void Start(ModPlayer player)
+        private static void Switch(Session s, bool paint)
+        {
+            var turn = PaintRules.Entry(paint, s.Painting, s.Painting || CanPaintNow(s));
+            if (turn == EntryTurn.Nothing || !s.Camera.Active) return;
+            ModMenu.Close(s.Player);
+            if (turn == EntryTurn.PutDown) Say(s.Player, PaintRules.HandFull);
+            else if (turn == EntryTurn.ToBuild)
+            {
+                PaintWindow.Close(s.Player);
+                PaintMode.ToBuilding(s);
+            }
+            else
+            {
+                BuildMenu.Close(s.Player);
+                ColourWindow.Close(s.Player);
+                DeleteQuestion.Close(s.Player);
+                FurnitureWindow.Close(s.Player);
+                PaintMode.Enter(s, true);
+            }
+        }
+
+        internal static void Start(ModPlayer player, bool paint = false)
         {
             if (player == null || Sessions.ContainsKey(player)) return;
             if (!Overlay.CanEdit) { Say(player, Overlay.WhyNot == OfflineLine ? OfflineLine : CantLine); return; }
@@ -277,8 +317,9 @@ namespace BuildModeMod
                 return;
             }
             session.Camera = camera;
-            if (!NoMenuAtStart) session.MenuAt = Time.frameCount;
+            if (!NoMenuAtStart && !paint) session.MenuAt = Time.frameCount;
             Sessions[player] = session;
+            if (paint) PaintMode.Enter(session, false);
             Overlay.ShowSpawns(true);   // before anything can be taken in hand
         }
 
@@ -418,9 +459,9 @@ namespace BuildModeMod
 
         // An object of the game or a shape, with colours of its own, a shape with its size too; byItself: the same again after a put-down.
         private static void TakeKey(Session s, string key, string colour, string colour2, float[] size, bool byItself, float[] hole = null,
-            Quaternion? turn = null)
+            Quaternion? turn = null, Paint back = null)
         {
-            if (Catalogue.Find(key)?.Kind == Catalogue.Part) TakeShape(s, key, colour, size, byItself, NoneLine, hole, turn);
+            if (Catalogue.Find(key)?.Kind == Catalogue.Part) TakeShape(s, key, colour, size, byItself, NoneLine, hole, turn, back, colour2);
             else Take(s, key, colour, colour2, byItself, turn);
         }
 
@@ -483,7 +524,7 @@ namespace BuildModeMod
         }
 
         private static void TakeShape(Session s, string key, string colour, float[] size, bool byItself, string failed, float[] hole = null,
-            Quaternion? turn = null)
+            Quaternion? turn = null, Paint otherSide = null, string colour2 = null)
         {
             PutBack(s);
             CancelTake(s);
@@ -503,7 +544,7 @@ namespace BuildModeMod
                 Say(s.Player, failed);
                 return;
             }
-            Overlay.DressNew(o, colour, null);
+            Overlay.DressNew(o, colour, colour2, otherSide);
             bool house = key == HouseKey;
             float? level = Overlay.ShapeLevel(o);
             if (house && StandHouse(s, o, rotation) is Vector3 stand && o.MoveHeld(stand, rotation)) position = stand;
@@ -538,6 +579,7 @@ namespace BuildModeMod
             foreach (var s in Sessions.Values.ToList())
             {
                 ShowHeld(s);
+                PaintMode.Leave(s);
                 PutBack(s);   // while what's held is still there
             }
             Pending.Clear();
@@ -590,7 +632,7 @@ namespace BuildModeMod
                 if (Time.frameCount > pair.Value.Frame && !ModMenu.IsOpen(player))
                 {
                     Pending.Remove(player);
-                    Start(player);
+                    Start(player, pair.Value.Paint);
                 }
                 else if (Time.realtimeSinceStartup - pair.Value.Since > MenuWait)
                 {
@@ -633,7 +675,9 @@ namespace BuildModeMod
         // A window of the game is open: what's in the hand or being tuned goes back, and no button is read under it.
         private static void Interrupted(Session s)
         {
+            PaintMode.Drop(s);
             ColourWindow.Close(s.Player);   // first: what's cancelled keeps no colour that was only looked at
+            PaintWindow.Close(s.Player);
             DeleteQuestion.Close(s.Player);
             FurnitureWindow.Close(s.Player);
             if (s.Pick != null) EndPick(s);
@@ -656,6 +700,7 @@ namespace BuildModeMod
             DeleteQuestion.Close(s.Player);
             FurnitureWindow.Close(s.Player);
             s.DeleteNext = null;
+            PaintMode.Leave(s);
             PutBack(s);
             Cancel(s);
             s.Camera.Stop();
@@ -670,9 +715,10 @@ namespace BuildModeMod
 
         /// <summary>
         /// Undo or redo for a player who builds. With something in the hands the first press only puts it back, unless it
-        /// came by itself after a put-down: then the same press undoes that put-down.
+        /// came by itself after a put-down: then the same press undoes that put-down. Returns what was said of it; null when
+        /// nothing was undone.
         /// </summary>
-        internal static void TakeBack(Session s, bool undo)
+        internal static string TakeBack(Session s, bool undo)
         {
             s.Next = null;   // the one that was waiting for A to be let go doesn't come
             s.DeleteNext = null;
@@ -683,13 +729,14 @@ namespace BuildModeMod
                 CancelTake(s);
                 if (s.Held != null) Cancel(s);
                 s.LetGo = Time.unscaledTime;
-                if (!byItself || !undo) return;
+                if (!byItself || !undo) return null;
             }
             string said = undo ? Overlay.Undo(s.Player, Idle) : Overlay.Redo(s.Player, Idle);
             if (said == null) ModNotify.Show(Plugin.Instance, s.Player, ModNotifyPlace.Feed, undo ? NoUndoLine : NoRedoLine);
             else if (said.StartsWith("Undone: ", StringComparison.Ordinal) || said.StartsWith("Redone: ", StringComparison.Ordinal))
                 ModNotify.Show(Plugin.Instance, s.Player, ModNotifyPlace.Feed, said);
             else if (said.Length > 0) Say(s.Player, said);   // empty: it comes in the feed when the game has brought it
+            return said;
         }
 
         private static string InTheWay(Session s)
@@ -731,6 +778,7 @@ namespace BuildModeMod
             s.DeleteNext = null;
             DeleteQuestion.Close(s.Player);
             FurnitureWindow.Close(s.Player);
+            PaintMode.Leave(s);
             PutBack(s);
             Cancel(s);
             if (why == ModFlyEnd.WorldUnloaded) Again.Forget();
@@ -753,6 +801,7 @@ namespace BuildModeMod
                 Say(s.Player, GoneLine);
             }
             if (s.Held != null && !s.Held.IsHeld) s.Held = null;   // put down or put back by something else
+            if (s.Painting) { PaintMode.Step(s); return; }
             if (s.Pick != null)
             {
                 PickStep(s);
@@ -847,7 +896,7 @@ namespace BuildModeMod
                     if (other != s && other.GoneFor != null) other.GoneAgain = true;
             s.GoneFor = over;
             if (over == null) return;
-            foreach (string id in HandRules.Replaced(over.Taken, over.Replaces, null))
+            foreach (string id in HandRules.Replaced(over.Taken, over.Replaces, over.Wall, null))
                 if (Overlay.BuiltShape(id) is ModWorldObject o && o.IsValid && o != s.Held)
                     s.Gone.Hide(o.GameObject.GetComponentsInChildren<Renderer>(true), r => r.enabled, (r, on) => r.enabled = on);
         }
@@ -922,7 +971,7 @@ namespace BuildModeMod
                 var last = Again.Of(s.Player);
                 s.Wanted = null;
                 s.LeftWaits = button;
-                TakeKey(s, last.Key, last.Colour, last.Colour2, last.Size, false, last.Hole, Again.Turn(last.Key, last.Yaw));
+                TakeKey(s, last.Key, last.Colour, last.Colour2, last.Size, false, last.Hole, Again.Turn(last.Key, last.Yaw), last.Back);
                 return;
             }
             else if (MenuKeys.Pressed(camera)) s.MenuAt = Time.frameCount;
@@ -946,7 +995,7 @@ namespace BuildModeMod
             }
             var look = Overlay.LookOf(pointed);
             TakeKey(s, key, look.Colour, look.Colour2, Overlay.ShapeSize(pointed), false, Overlay.ShapeHole(pointed),
-                Again.Turn(key, Again.YawOf(pointed)));
+                Again.Turn(key, Again.YawOf(pointed)), look.Back);
             return true;
         }
 
@@ -1205,7 +1254,7 @@ namespace BuildModeMod
             string again = s.New && !NoAgain ? Overlay.CopyKey(held) : null;
             if (again == null) return null;
             var look = Overlay.HandLook(s.Player, held);
-            return new Next { Key = again, Colour = look.Colour, Colour2 = look.Colour2, Size = Overlay.ShapeSize(held), Hole = Overlay.ShapeHole(held) };
+            return new Next { Key = again, Colour = look.Colour, Colour2 = look.Colour2, Back = look.Back, Size = Overlay.ShapeSize(held), Hole = Overlay.ShapeHole(held) };
         }
 
         /// <summary>What was held is down.</summary>
@@ -1239,7 +1288,7 @@ namespace BuildModeMod
             s.Next = null;
             if (s.Held != null || !Overlay.CanEdit || !Sessions.TryGetValue(s.Player, out var now) || now != s || !s.Camera.Active) return;
             s.LetGo = Time.unscaledTime;
-            TakeKey(s, next.Key, next.Colour, next.Colour2, next.Size, true, next.Hole);
+            TakeKey(s, next.Key, next.Colour, next.Colour2, next.Size, true, next.Hole, null, next.Back);
         }
 
         internal static bool Indoors(Vector3 position) =>

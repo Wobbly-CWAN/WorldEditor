@@ -1,7 +1,7 @@
 // Roof tiles that join into one roof, s:roofs. Houses are planted as records
 // (floors, walls and tiles), and everything a player does goes through the hand: take, aim, press. A roof's shape is
 // compared as the meshes drawn, place by place. s:roofsa: points 1 to 5 and the pictures; s:roofsb: points 1, 2 and 4
-// again, then the rest. s:roofpress: point 10's presses on 16 and 100 tiles alone. s:roofsc (RunDRoofsHigh.cs): against a higher wall, four hands and four colours.
+// again, then the rest. s:roofpress: the presses on 16 and 100 tiles alone. s:roofsc (RunDRoofsHigh.cs): against a higher wall, four hands and four colours.
 // Pictures are rund-roofs-*, judged by eye.
 using System;
 using System.Collections;

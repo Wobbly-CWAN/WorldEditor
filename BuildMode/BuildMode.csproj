@@ -2,7 +2,7 @@
   <PropertyGroup>
     <AssemblyName>BuildMode</AssemblyName>
     <RootNamespace>BuildModeMod</RootNamespace>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <BepInExPluginGuid>cwan.buildmode</BepInExPluginGuid>
     <BepInExPluginName>Build Mode</BepInExPluginName>
     <ToolkitVersion>0.7.0</ToolkitVersion>
@@ -14,8 +14,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The pause menu and options canvases, and which player has the keyboard. -->
-    <GameReference Include="Game;Utils;Rewired_Core;HawkNetworking" />
+    <!-- The pause menu and options canvases, which player has the keyboard, and what Paint Mode draws. -->
+    <GameReference Include="Game;Utils;Rewired_Core;HawkNetworking;UnityEngine.UI;Unity.TextMeshPro" />
     <Reference Include="MapOverlay" HintPath="$(MapOverlayDir)/bin/Release/$(TargetFramework)/MapOverlay.dll" Private="false" />
   </ItemGroup>
 </Project>

@@ -35,6 +35,7 @@ namespace BuildModeMod
             internal string Key;   // the held shape's, or the game's wall's, fence's or gate's; null for anything else
             internal bool Piece;   // the key is one of the game's: its size is its own, and Flip turns it round
             internal bool Flip;
+            internal bool Round;   // a two-sided wall stands half round from the slot's own turn
             internal float[] OwnSize;   // as it was taken or picked up
             internal Vector3? Old;   // where a picked up part stood
             internal SlotPick Pick = new SlotPick();
@@ -105,11 +106,22 @@ namespace BuildModeMod
                 Overlay.RoofHand(by, held, slot, row);
             }
 
+            /// <summary>Whose door in the hand has its doorway drawn; null: nobody's.</summary>
+            private ModPlayer _doorOf;
+
+            internal void Door(ModPlayer by, ModWorldObject held, Slot slot)
+            {
+                _doorOf = by;
+                Overlay.DoorHand(by, held, slot);
+            }
+
             // The press, the row and the map go; a new hand starts fresh.
             internal void Forget()
             {
                 if (_tileOf != null) Overlay.RoofHandOver(_tileOf);
                 _tileOf = null;
+                if (_doorOf != null) Overlay.DoorHandOver(_doorOf);
+                _doorOf = null;
                 Pick = new SlotPick();
                 Map = null;
                 Start = null;
@@ -121,6 +133,7 @@ namespace BuildModeMod
                 Listed.Clear();
                 LinesFor = null;
                 Answers.Clear();
+                Round = false;
                 StepUp = 0;
                 Flip = false;
                 StepSlot = null;
@@ -231,6 +244,7 @@ namespace BuildModeMod
             }
             else if (way != LooseWay.AsToday) Loose(s, way, rightBlocked, leftBlocked, colouring);
             else if (!colouring && st.OwnSize != null) s.Held = Overlay.Resize(s.Held, st.OwnSize);
+            if (slot == null && st.Piece) st.Door(s.Player, s.Held, null);   // out of every place: no doorway round it
             if (st.Map != null) ShowLines(s, middle, slot);   // put down this frame: the map went with the hand
             return slot != null || way != LooseWay.AsToday;
         }
@@ -319,6 +333,7 @@ namespace BuildModeMod
             {
                 pos = at;
                 rot = Turned(slot.Rot);
+                if (st.Round) rot = rot * Quaternion.Euler(0f, 180f, 0f);
             }
         }
 
@@ -329,7 +344,10 @@ namespace BuildModeMod
             var key = Key(slot, Overlay.ShapeSize(s.Held), settled ?? st.StepUp, settled != null);
             if (st.Answers.TryGetValue(key, out var answer)) return answer;
             answer = Ground(st, slot, settled);
+            bool was = st.Round;
+            st.Round = WayRound(s, slot);   // this slot's way, not that of the one shown last
             Pose(st, slot, Place(slot, answer), out var pos, out var rot);
+            st.Round = was;
             answer.Spot = Spot(s.Held, pos, rot);
             answer.Sea = Overlay.SeaProblem(s.Held, pos, rot);
             st.Answers[key] = answer;
@@ -341,9 +359,14 @@ namespace BuildModeMod
 
         private static string Reason(Slot slot, Answer a) => HandRules.FirstReason(slot.Why, a.Ground, a.Spot, a.Sea);
 
+        // Which way round a two-sided wall goes into the slot: the one nearer to how the hand holds it.
+        private static bool WayRound(BuildMode.Session s, Slot slot) =>
+            !s.Slots.Piece && Overlay.WayRound(s.Held, slot, Quaternion.AngleAxis(s.Turn, Vector3.up) * s.Picked);
+
         private static void InSlot(BuildMode.Session s, Slot slot, bool colouring)
         {
             var st = s.Slots;
+            st.Round = WayRound(s, slot);
             var camera = s.Camera;
             bool samePlace = Slot.Same(slot, st.StepSlot);
             if (!samePlace)
@@ -397,7 +420,8 @@ namespace BuildModeMod
             if (st.Rowing) stopped = LayRow(s);
             st.Note = answer.Note ?? slot.Note;
             st.Why = stopped ?? reason ?? st.Note;
-            st.Band = Colour(HandRules.LookOf(reason, slot.Taken != null || slot.Replaces != null || st.Note != null));
+            bool takes = HandRules.TakesPlace(slot.Kind == SlotKind.Door, slot.Taken, slot.Replaces, slot.Wall, slot.WallKey);
+            st.Band = Colour(HandRules.LookOf(reason, takes || st.Note != null));
             st.Hints = st.Rowing ? RowHints
                 : steps && slot.Plate < 0 ? s.Colourable ? WallFloorHints : PlainWallFloorHints
                 : steps ? s.Colourable ? StepHints : PlainStepHints
@@ -410,6 +434,8 @@ namespace BuildModeMod
             st.Over = reason == null && (slot.Taken != null || slot.Replaces != null) ? slot : null;
             // Refused: the lone tile, and its neighbours as they were.
             if (st.Key == Shapes.RoofTile) st.Tile(s.Player, s.Held, reason == null ? slot : null, st.Rowing ? st.Row : null);
+            // A door: the doorway it makes of the wall, which is hidden with what else goes.
+            if (st.Piece) st.Door(s.Player, s.Held, reason == null && slot.Kind == SlotKind.Door ? slot : null);
 
             if (held == HoldEvent.Tap || held == HoldEvent.LongRelease)
             {
@@ -495,9 +521,10 @@ namespace BuildModeMod
             // The next one comes in its own size, not in the gap's that this one closes.
             if (next != null && slot.Kind == SlotKind.Line && s.Slots.OwnSize != null) next.Size = s.Slots.OwnSize;
             float lift = slot.Kind == SlotKind.Foundation ? Ground(s.Slots, slot).Lift : 0f;
+            s.Slots.Round = WayRound(s, slot);
             Pose(s.Slots, slot, Place(slot, Ground(s.Slots, slot)), out _, out var turned);
             var leaving = Again.Leaving(s, held, turned, true, slot.Kind == SlotKind.Line ? s.Slots.OwnSize : null);
-            string no = row == null ? Overlay.PutIn(held, slot, lift, s.Slots.Flip, BuildMode.Idle, s.Player)
+            string no = row == null ? Overlay.PutIn(held, slot, lift, s.Slots.Piece ? s.Slots.Flip : s.Slots.Round, BuildMode.Idle, s.Player)
                 : Overlay.PutRow(held, row, lift, BuildMode.Idle, s.Player);
             if (no != null) BuildMode.Say(s.Player, no);
             else

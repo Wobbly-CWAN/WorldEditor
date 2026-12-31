@@ -1,4 +1,4 @@
-// Run D, the rest of the review's checks: a house with a spawn
+// Run D, further checks: a house with a spawn
 // point on a slope moved, undone and redone (M1); a house on a deck over deep water made bigger and moved (M3); building
 // onto a house in another player's hand (S2); one player's pause menu with four full hands (S3); and BuildingMove.Problem()
 // per frame, how far its answer lags and its garbage, for 60, 250 and 500 parts .

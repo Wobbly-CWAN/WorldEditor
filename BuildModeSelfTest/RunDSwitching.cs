@@ -47,7 +47,7 @@ namespace BuildModeSelfTest
             if (!at.Ok) yield break;
             yield return DoorOnFoot();
             _swPresses.Clear();
-            Action<string> pressed = id => _swPresses[id] = Presses(id) + 1;
+            Action<string, ModPlayer> pressed = (id, _) => _swPresses[id] = Presses(id) + 1;
             Switches.Pressed += pressed;
             using (var log = new LogCapture(true))
             try

@@ -28,6 +28,18 @@ namespace BuildModeMod
         /// <summary>The raise after one step up (1) or down (-1), not under <paramref name="lowest"/>.</summary>
         internal static float Raised(float raise, int step, float lowest) => Math.Max(lowest, Math.Min(MaxRaise, raise + step * RaiseStep));
 
+        internal const float MostRaise = 300f;   // a marker's or start place's
+
+        /// <summary>
+        /// A marker's raise after one step up (1) or down (-1): half a metre a step up to 10 m, 2 m up to 50, then 10 m up to
+        /// <see cref="MostRaise"/>; going down, the step of the part below. Not under <see cref="MinRaise"/>.
+        /// </summary>
+        internal static float RaisedMarker(float raise, int step)
+        {
+            float notch = step > 0 ? raise < 10f ? 0.5f : raise < 50f ? 2f : 10f : raise <= 10f ? 0.5f : raise <= 50f ? 2f : 10f;
+            return Math.Max(MinRaise, Math.Min(MostRaise, raise + step * notch));
+        }
+
         /// <summary>How far down a standing thing of this height can be lowered, into a hill: a quarter of it, 1 to 5 m.</summary>
         internal static float LowestRaise(float height) => -Math.Max(1f, Math.Min(5f, height / 4f));
 

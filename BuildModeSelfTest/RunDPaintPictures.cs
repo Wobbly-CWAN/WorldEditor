@@ -162,13 +162,13 @@ namespace BuildModeSelfTest
         private IEnumerator PpNamed(string view, List<ModPlayer> players)
         {
             // All players in the same frames: a name lasts 3 s, too short to step one player after another at four views.
-            for (int i = 0; i < 2; i++)
-            {
-                foreach (var p in players) KitProbe.FlyWheel(p, 1f, false, true);
-                yield return Frames(6);
-            }
-            yield return Wait(0.8f);
+            foreach (var p in players) KitProbe.FlyWheel(p, 1f, false, true);
+            yield return Frames(6);
+            foreach (var p in players) KitProbe.FlyWheel(p, 1f, false, true);
+            // Measured in the next frame: at few frames a second the name's 3 s are soon over.
+            yield return null;
             foreach (var p in players) PpMeasure(view, p, true);
+            yield return Wait(0.8f);
             yield return Shot("paint-pic-bar-named-" + view);
             yield return Wait(3.5f);
             foreach (var p in players) PpMeasure(view, p, false);

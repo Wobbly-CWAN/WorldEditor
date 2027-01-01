@@ -18,10 +18,22 @@ namespace BuildModeMod.Tests
 
         // Q and E, or LT and RT: as they are read, one frame after another.
         [Fact]
+        public void AHoldCountsRealTimeOnASlowPc()
+        {
+            float held = -1f;
+            float Frame(bool down) => TuneRules.Key(down, ref held, 0.02f, 1f, 0.033f, 0.15f);
+            Assert.Equal(0f, Frame(false));
+            Assert.Equal(0f, Frame(true));
+            Assert.Equal(0.033f, Frame(true), 4);   // 0.3 real seconds down, only 0.066 on the game's clock
+            for (int i = 0; i < 5; i++) Assert.Equal(0.033f, Frame(true), 4);
+            Assert.Equal(0f, Frame(false));         // no step after a hold
+        }
+
+        [Fact]
         public void AKeyTappedIsOneStepAndHeldGoesOn()
         {
             float held = -1f;
-            float Frame(bool down) => TuneRules.Key(down, ref held, 1f, 45f, 0.1f);
+            float Frame(bool down) => TuneRules.Key(down, ref held, 1f, 45f, 0.1f, 0.1f);
             Assert.Equal(0f, Frame(true));    // still down from before the fine tuning
             Assert.Equal(0f, Frame(false));
             Assert.Equal(0f, Frame(true));

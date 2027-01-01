@@ -111,6 +111,12 @@ namespace BuildModeSelfTest
                     yield return RundSection(RundKeysNumber, RundStoreySection(), 600f, "walls under an upper floor");
                     yield return RundAfter(RundKeysNumber);
                 }
+                if (RunDWords.RunsStack(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundStackSection(), 1200f, "walls on walls");
+                    yield return RundAfter(RundKeysNumber);
+                }
                 if (RunDWords.RunsGrass(Words))
                 {
                     RundWhere(false, RundKeysNumber);
@@ -263,6 +269,96 @@ namespace BuildModeSelfTest
                 {
                     RundWhere(false, RundKeysNumber);
                     yield return RundSection(RundKeysNumber, RundShowcaseSection(), 700f, "release pictures");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsNaming(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundNameSection(), 500f, "names");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsMarkers(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundMarkerSection(), 1600f, "markers and start places");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsLooks(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundLookSection(), 1200f, "looks, blocks, height and course lines");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsKill(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundKillSection(), 1200f, "kill zones and checkpoints");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsLights(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundLightSection(), 500f, "a lamp's own light");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsScripting(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundScriptedSection(), 500f, "what a script sets");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsScriptPack(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundScriptSection(), 500f, "a script pack");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsScriptFail(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundScriptFailSection(), 900f, "failing scripts");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsPress(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundPressSection(), 500f, "buttons stood on");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsBall(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundBallSection(), 600f, "a ball and the markers");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsTags(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundTagsSection(), 700f, "tags and values");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsTestMaps(Words) || RunDWords.RunsTestRoleplay(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundTestMapsSection(), 600f, "the three test maps");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsRace(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundRaceSection(), 2700f, "the race track");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsFarSites(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundFarSitesSection(), 300f, "the sites of s:far");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                if (RunDWords.RunsPoster(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundPosterSection(), 1500f, "website pictures");
                     yield return RundAfter(RundKeysNumber);
                 }
                 if (RunDWords.RunsSurvey(Words))

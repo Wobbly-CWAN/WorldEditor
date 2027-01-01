@@ -113,7 +113,8 @@ namespace BuildModeSelfTest
         private static ModWorldObject Drawers() => Find(DrawersId, DrawersAt);
         private static ModWorldObject Lamp() => Find(LampId, LampAt);
 
-        // Every object of the prefab there, tracked or not: a restore must leave one.
+        // Counts the game's own objects of the prefab there, tracked or not: a restore must leave one. It never counts what
+        // Map Overlay made: those carry its own asset id.
         private static int ObjectsNear(string prefab, Vector3 at, float radius) =>
             UnityEngine.Object.FindObjectsOfType<DynamicObject>()
                 .Count(d => (d.GetAssetIdRaw() ?? "").Replace("-", "").ToLowerInvariant() == prefab && Vector3.Distance(d.gameObject.transform.position, at) <= radius);

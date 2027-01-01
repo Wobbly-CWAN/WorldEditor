@@ -34,7 +34,7 @@ namespace BuildModeSelfTest
             _loopSuspects = BindConfig("SelfTest", "LoopSuspects", "", "Run B's loop: ids to do one by one.");
             _loopStart = BindConfig("SelfTest", "LoopStart", "1", "Run B's loop: which start of the game this is, for the pictures' names.");
             _only = BindConfig("SelfTest", "Only", "", "Empty: everything. 'probes': only the game probes; 'shapes' or 'sea': only that one; 'spawn', 'platform' or 'missions': only those "
-                + "tests; 'spawn:14' or 'sea:2': of that area only the listed numbers.");
+                + "tests; 'spawn:14' or 'sea:2': of that area only the listed numbers; 'new': only adding loose furniture (NewPieces.cs).");
         }
 
         private string[] Words => RunWords.Split(_only.Value);
@@ -48,6 +48,8 @@ namespace BuildModeSelfTest
         private bool PlatformOnly => Words.Any(w => w == "platform" || w.StartsWith("sea:", StringComparison.Ordinal));
 
         private bool MissionsOnly => Words.Contains("missions");
+
+        private bool NewOnly => Words.Contains("new");
 
         // Sections are named "spawn 14: ..." and "sea 2: ..."; the setups ("spawn: the world...") always run.
         protected override string SkipSection(string what)
@@ -81,6 +83,11 @@ namespace BuildModeSelfTest
             if (Words.Contains("migcheck"))   // RunDMigrate*.cs: nothing else runs in its launch
             {
                 yield return Guard("migcheck", MigCheck(), 3500f);
+                yield break;
+            }
+            if (Words.Contains("guide"))   // RunDGuide.cs: nothing else runs in its launch
+            {
+                yield return Guard("guide", Guide(), 3500f);
                 yield break;
             }
             if (Words.Contains("rund"))   // RunD.cs: nothing else runs in its launch
@@ -142,6 +149,7 @@ namespace BuildModeSelfTest
             if (ProbesOnly)
             {
                 yield return Probes();
+                if (NewOnly) yield return NewOnlyChecks();
                 if (SpawnOnly) yield return Guard("spawn points", SpawnChecks(), 1800f);
                 if (PlatformOnly) yield return PlatformChecks();
                 if (MissionsOnly) yield return MissionChecks();

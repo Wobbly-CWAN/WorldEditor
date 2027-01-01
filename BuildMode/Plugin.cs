@@ -11,9 +11,9 @@ namespace BuildModeMod
     [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
     [BepInDependency(ModdingToolkitPlugin.PluginGuid, MyPluginInfo.TOOLKIT_MIN)]
 #if IL2CPP
-    [BepInDependency("cwan.mapoverlay", ">=0.3.0")]   // BepInEx 6 reads a plain version as exactly that one
+    [BepInDependency("cwan.mapoverlay", ">=0.4.0")]   // BepInEx 6 reads a plain version as exactly that one
 #else
-    [BepInDependency("cwan.mapoverlay", "0.3.0")]
+    [BepInDependency("cwan.mapoverlay", "0.4.0")]
 #endif
     [TestedGameVersions("1.2.0.0")]
     public class Plugin : ToolkitMod
@@ -43,6 +43,7 @@ namespace BuildModeMod
                 // The list of changes under Settings, and the small window on a piece.
                 ListShown = () => FurnitureWindow.AnyOpen || BuildMenu.AnyOpen || PaintWindow.AnyOpen || Net.LocalPlayers.Any(ModMenu.IsOpen),
                 Carrier = BuildMode.CarrierOf,
+                Building = () => BuildMode.AnyBuilding,
             });
             ModWorld.Unloading += _ =>
             {

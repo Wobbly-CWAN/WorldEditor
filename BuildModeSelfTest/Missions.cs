@@ -119,11 +119,11 @@ namespace BuildModeSelfTest
             bool on = Flying(p) && ModWorldObjects.At(BuildMode.CameraOf(p).Aim, 12f, BuildMode.Locked) == Dumpster();
             int outlined = Outlined();
             yield return Shot("locked-build");
-            yield return Tap(p, ModFlyButton.Use);
-            yield return Wait(0.7f);
+            var seen = new Outcome();
+            yield return TapSeeing(p, ModFlyButton.Use, why, seen);
             Check("build: Use on a thing a mission needs says why, and doesn't pick it up",
-                on && outlined == 1 && NotifyText(LocalPc(), "Upper center") == why && BuildMode.HeldBy(p) == null,
-                $"pointed at it {on}, outlined {outlined}, shows '{NotifyText(LocalPc(), "Upper center")}', held {Named(BuildMode.HeldBy(p))}");
+                on && outlined == 1 && seen.Ok && BuildMode.HeldBy(p) == null,
+                $"pointed at it {on}, outlined {outlined}, line seen {seen.Ok}, then '{NotifyText(LocalPc(), "Upper center")}', held {Named(BuildMode.HeldBy(p))}");
             yield return Shot("locked-build-why");
             BuildMode.CameraOf(p)?.Stop();
             yield return Wait(0.5f);

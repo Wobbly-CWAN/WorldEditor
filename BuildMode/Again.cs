@@ -17,8 +17,11 @@ namespace BuildModeMod
         {
             internal string Key, Colour, Colour2;
             internal Paint Back;   // a two-sided wall's other side
+            internal string Light;   // a lamp's own light colour and brightness
+            internal float? Brightness;
             internal float[] Size, Hole;
             internal float Yaw;
+            internal MapItem Marker;   // a marker's or start place's settings, for the copy
         }
 
         private static readonly Dictionary<ModPlayer, Thing> Last = new Dictionary<ModPlayer, Thing>();
@@ -114,7 +117,7 @@ namespace BuildModeMod
             var last = Of(s.Player);
             return new Thing
             {
-                Key = key, Colour = look?.Colour, Colour2 = look?.Colour2, Back = look?.Back,
+                Key = key, Marker = Overlay.MarkerTemplate(held), Colour = look?.Colour, Colour2 = look?.Colour2, Back = look?.Back, Light = look?.LightColour, Brightness = look?.Brightness,
                 Size = copy == null ? null : size ?? Overlay.ShapeSize(held), Hole = copy == null ? null : Overlay.ShapeHole(held),
                 Yaw = AgainRules.Kept(!putDown && s.CameByItself, key, AgainRules.Yaw(rotation.x, rotation.y, rotation.z, rotation.w), last?.Key, last?.Yaw ?? 0f),
             };
@@ -145,6 +148,17 @@ namespace BuildModeMod
                 if (best == null || at > bestTime) { best = controller; bestTime = at; }
             }
             return best;
+        }
+
+        /// <summary>Whether the words for this player name keys rather than a pad's buttons.</summary>
+        internal static bool UsesKeys(ModPlayer player)
+        {
+            try
+            {
+                var input = InputOf(player);
+                return input?.controllers.hasKeyboard == true && LastActive(input)?.type != ControllerType.Joystick;
+            }
+            catch { return true; }
         }
 
         /// <summary>The bottom line of an empty hand, with the last thing in it when there is one.</summary>

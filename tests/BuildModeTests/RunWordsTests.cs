@@ -37,6 +37,7 @@ public class RunWordsTests
     [InlineData("spawn")]
     [InlineData("spawn:14 sea:2 missions")]
     [InlineData("platform")]
+    [InlineData("new")]
     [InlineData("missions")]
     [InlineData("loop")]
     [InlineData("full")]

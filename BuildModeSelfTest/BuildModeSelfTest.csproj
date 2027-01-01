@@ -7,7 +7,7 @@
     <RootNamespace>BuildModeSelfTest</RootNamespace>
     <Version>0.0.1</Version>
     <BepInExPluginGuid>cwan.buildmodeselftest</BepInExPluginGuid>
-    <ToolkitVersion>0.7.0</ToolkitVersion>
+    <ToolkitVersion>0.7.2</ToolkitVersion>
     <GenerateMyPluginInfo>false</GenerateMyPluginInfo>
     <NoWarn>$(NoWarn);BepInEx001</NoWarn>
     <MapOverlayDir Condition="'$(MapOverlayDir)' == ''">$(MSBuildThisFileDirectory)../../MapOverlay/MapOverlay</MapOverlayDir>

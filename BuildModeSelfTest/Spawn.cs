@@ -892,12 +892,12 @@ namespace BuildModeSelfTest
             yield return LookAt(p, target);
             for (int i = 0; i < raise; i++) yield return Tap(p, ModFlyButton.Raise);
             yield return Wait(0.8f);
-            yield return Tap(p, ModFlyButton.Use);
-            yield return Wait(0.7f);
+            var seen = new Outcome();
+            yield return TapSeeing(p, ModFlyButton.Use, line, seen);
             string shows = NotifyText(LocalPc(), "Upper center");
             Check($"spawn 9: {what} it isn't put down, and it says why",
-                shows == line && BuildMode.HeldBy(p) == held && held.IsHeld && ShapeRecs().Count == records,
-                $"shows '{shows}', at {held.GameObject.transform.position:F1}, held {Named(BuildMode.HeldBy(p))}, {records} record(s) before, {ShapeState()}");
+                seen.Ok && BuildMode.HeldBy(p) == held && held.IsHeld && ShapeRecs().Count == records,
+                $"line seen {seen.Ok}, then '{shows}', at {held.GameObject.transform.position:F1}, held {Named(BuildMode.HeldBy(p))}, {records} record(s) before, {ShapeState()}");
             yield return Tap(p, ModFlyButton.Back);
             yield return Wait(1f);
         }

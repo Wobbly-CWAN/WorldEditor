@@ -1,0 +1,85 @@
+# The markers and start places of scratch test maps: map, key, label, number, tags, does.
+football	marker.round	Match ball			
+football	marker.box	Red goal			
+football	marker.box	Blue goal			
+football	marker.box	Field			
+football	marker.start	Red start	1		
+football	marker.start	Blue start	1		
+football	marker.start	Red start	2		
+football	marker.start	Blue start	2		
+football	marker.start	Red start	3		
+football	marker.start	Blue start	3		
+football	marker.round	Field corner	1		
+football	marker.round	Field corner	2		
+football	marker.round	Field corner	3		
+football	marker.round	Field corner	4		
+football	marker.start	Podium			
+hide-and-seek	marker.box	Field			
+hide-and-seek	marker.start	Seeker waits			
+hide-and-seek	marker.start	Podium			
+hide-and-seek	marker.round	Field corner	1		
+hide-and-seek	marker.round	Field corner	2		
+hide-and-seek	marker.round	Field corner	3		
+hide-and-seek	marker.round	Field corner	4		
+hide-and-seek	marker.round	Field corner	5		
+hide-and-seek	marker.round	Field corner	6		
+race	marker.start	Start	1	start	
+race	marker.start	Start	2	start	
+race	marker.start	Start	3	start	
+race	marker.start	Start	4	start	
+race	marker.start	Start	5	start	
+race	marker.start	Start	6	start	
+race	marker.start	Start	7	start	
+race	marker.start	Start	8	start	
+race	marker.box	Checkpoint	1	checkpoint	
+race	marker.start	Back	1	back	
+race	marker.box	Checkpoint	2	checkpoint	
+race	marker.start	Change	2	change	
+race	marker.box	Checkpoint	3	checkpoint	
+race	marker.start	Back	3	back	
+race	marker.box	Checkpoint	4	checkpoint	
+race	marker.start	Back	4	back	
+race	marker.box	Checkpoint	5	checkpoint	
+race	marker.start	Change	5	change	
+race	marker.box	Checkpoint	6	checkpoint	
+race	marker.start	Back	6	back	
+race	marker.box	Checkpoint	7	checkpoint	
+race	marker.start	Back	7	back	
+race	marker.box	Checkpoint	8	checkpoint	
+race	marker.start	Back	8	back	
+race	marker.box	Checkpoint	9	checkpoint	
+race	marker.start	Back	9	back	
+race	marker.box	Checkpoint	10	checkpoint	
+race	marker.start	Back	10	back	
+race	marker.box	Checkpoint	11	checkpoint	
+race	marker.start	Back	11	back	
+race	marker.box	Checkpoint	12	checkpoint	
+race	marker.start	Back	12	back	
+race	marker.box	Checkpoint	13	checkpoint	
+race	marker.start	Back	13	back	
+race	marker.box	Checkpoint	14	checkpoint	
+race	marker.start	Back	14	back	
+race	marker.box	Checkpoint	15	checkpoint	
+race	marker.start	Back	15	back	
+race	marker.box	Checkpoint	16	checkpoint	
+race	marker.start	Back	16	back	
+race	marker.box	Checkpoint	17	checkpoint	
+race	marker.start	Back	17	back	
+race	marker.box	Checkpoint	18	checkpoint	
+race	marker.start	Back	18	back	
+race	marker.box	Checkpoint	19	checkpoint	
+race	marker.start	Back	19	back	
+race	marker.box	Checkpoint	20	checkpoint	
+race	marker.start	Back	20	back	
+race	marker.box	Checkpoint	21	checkpoint	
+race	marker.start	Back	21	back	
+race	marker.box	Checkpoint	22	checkpoint	
+race	marker.start	Back	22	back	
+race	marker.box	Checkpoint	23	checkpoint	
+race	marker.start	Back	23	back	
+race	marker.start	Podium		podium	
+roleplaying	marker.round	Parcel start			
+roleplaying	marker.round	Burger counter			
+roleplaying	marker.round	Parcel spot			
+roleplaying	marker.round	Police desk			
+roleplaying	marker.round	Cell lock			

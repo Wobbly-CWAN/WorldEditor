@@ -448,8 +448,10 @@ namespace BuildModeSelfTest
                     var map = session == null ? null : session.Slots.Map;
                     Info($"[rund] near, cost: {(map == null ? "no map" : $"{map.For(key).Count} places for a {key}")}");
                 }
-                RundCostRow("HouseMap.Build (MapOverlay's MapNear) at 1000 parts, by this clock", RundMapMs, 4f, 4f, false);
-                foreach (var (key, twice) in rows) NearCostRow(key, twice);
+                // The two limits: MapNear by this clock, so it is judged only when the choosing was.
+                bool quiet = rows.Count == 2;
+                foreach (var (key, twice) in rows) quiet &= NearCostRow(key, twice);
+                RundCostRow("HouseMap.Build (MapOverlay's MapNear) at 1000 parts, by this clock", RundMapMs, StackRules.MapMost, StackRules.MapMost, quiet);
                 if (BuildMode.HeldBy(p) != null) yield return Tap(p, ModFlyButton.Back);
                 UseFile(RundBaseText());
                 var gone = new Outcome();
@@ -463,10 +465,10 @@ namespace BuildModeSelfTest
         }
 
         // One part's choosing, timed twice. Judged only when the two agree and the clock ran near its best.
-        private void NearCostRow(string key, List<(double ms, double sum)>[] twice)
+        private bool NearCostRow(string key, List<(double ms, double sum)>[] twice)
         {
             string what = $"choosing a slot (SlotPick.Pick) for a {key} at 1000 parts";
-            if (twice.Any(t => t.Count == 0)) { Check($"near: {what} was timed", false, "none happened"); return; }
+            if (twice.Any(t => t.Count == 0)) { Check($"near: {what} was timed", false, "none happened"); return false; }
             var p95 = new float[2];
             double share = 1;
             for (int i = 0; i < 2; i++)
@@ -474,11 +476,17 @@ namespace BuildModeSelfTest
                 var fixedUp = RundCorrected(twice[i]);
                 p95[i] = RundAt95(fixedUp);
                 share = System.Math.Min(share, RundShare(twice[i]));
-                RundCostRow($"{what}, reading {i + 1}, corrected", fixedUp.Select(v => (float)v).ToList(), 0.15f, 0.15f, false);
+                RundCostRow($"{what}, reading {i + 1}, corrected", fixedUp.Select(v => (float)v).ToList(), StackRules.PickMost, StackRules.PickMost, false);
             }
             string says = $"95th percentiles {p95[0]:F3} and {p95[1]:F3} ms, clock share {share:F2}";
-            if (Mathf.Max(p95) > 1.15f * Mathf.Min(p95) || share < 0.9 || _rundBestSum > RundSlowSum) Info($"[rund] near, cost: PC not quiet, not judged: {what}, {says}");
-            else Check($"near: {what} takes at most 0.15 ms at the 95th percentile", Mathf.Max(p95) <= 0.15f, says);
+            if (Mathf.Max(p95) > 1.15f * Mathf.Min(p95) || share < 0.9 || _rundBestSum > RundSlowSum)
+            {
+                Info($"[rund] near, cost: PC not quiet, not judged: {what}, {says}");
+                return false;
+            }
+            string slow = StackRules.Fast(Mathf.Max(p95), StackRules.PickMost);
+            Check($"near: {what} takes at most 0.15 ms at the 95th percentile", slow == null, says);
+            return true;
         }
     }
 }

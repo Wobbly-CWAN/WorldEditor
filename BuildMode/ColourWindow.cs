@@ -75,8 +75,11 @@ namespace BuildModeMod
             return other == null ? null : other.Name + ChangingLine;
         }
 
-        /// <summary>With <paramref name="building"/>: all its parts of the kind <paramref name="o"/> is.</summary>
-        internal static void Open(ModPlayer player, ModWorldObject o, Action back, BuildingInfo building = null)
+        /// <summary>
+        /// With <paramref name="building"/>: all its parts of the kind <paramref name="o"/> is. <paramref name="part"/>: the tab it
+        /// opens on, 3 being a lamp's light; 0: the first.
+        /// </summary>
+        internal static void Open(ModPlayer player, ModWorldObject o, Action back, BuildingInfo building = null, int part = 0)
         {
             if (player == null || !player.IsValid || o == null || !o.IsValid || !Overlay.CanEdit || IsOpen(player)) return;
             string why = WhyNot(player, o);
@@ -88,7 +91,7 @@ namespace BuildModeMod
             Show(new Shown
             {
                 Player = player, Object = o, Back = back, Index = Mathf.Clamp(player.LocalIndex, 0, Players - 1),
-                Building = building, Kind = building == null ? null : Overlay.CopyKey(o),
+                Building = building, Kind = building == null ? null : Overlay.CopyKey(o), Part = part > 0 ? part : 1,
             });
         }
 
@@ -120,16 +123,23 @@ namespace BuildModeMod
             int parts = s.Building == null ? Overlay.ColourParts(o) : Math.Min(1, Overlay.ColourParts(o));
             if (parts == 0) return;
             Aimed(s);
-            var options = new ModWindowOptions { Placement = ModWindowPlacement.DockedRight, Size = ModWindowSize.Small, Tab = Math.Min(s.Part, parts) - 1 };
+            // A lamp's light has a tab of its own, after its two colours.
+            bool light = s.Building == null && Overlay.HasLight(o);
+            var options = new ModWindowOptions { Placement = ModWindowPlacement.DockedRight, Size = ModWindowSize.Small, Tab = Math.Min(s.Part, light ? Overlay.LightPart : parts) - 1 };
             Action<ModWindow> closed = w => Closed(w, s);
-            var window = parts == 1
-                ? ModUI.OpenWindow(Plugin.Instance, s.Player, Title, page => Build(page, s, 1), closed, options)
-                : ModUI.OpenWindow(Plugin.Instance, s.Player, Title, new[]
+            ModWindow window;
+            if (parts == 1) window = ModUI.OpenWindow(Plugin.Instance, s.Player, Title, page => Build(page, s, 1), closed, options);
+            else
+            {
+                var tabs = new List<ModWindowTab>
                 {
                     // A lamp's two colours have names of their own.
                     new ModWindowTab(Overlay.PartName(o, 1) ?? MainTab, page => Build(page, s, 1)),
                     new ModWindowTab(Overlay.PartName(o, 2) ?? SecondTab, page => Build(page, s, 2)),
-                }, closed, options);
+                };
+                if (light) tabs.Add(new ModWindowTab(Overlay.PartName(o, Overlay.LightPart), page => Build(page, s, Overlay.LightPart)));
+                window = ModUI.OpenWindow(Plugin.Instance, s.Player, Title, tabs.ToArray(), closed, options);
+            }
             if (!window.Active)
             {
                 Plugin.L.LogWarning("The colour window didn't open: " + window.Error);
@@ -312,7 +322,7 @@ namespace BuildModeMod
             EndPreview(s);
             int changed = 0;
             using (Overlay.Step(s.Player, Overlay.NameOf(o) + " coloured"))
-                for (int part = 1; part <= Overlay.ColourParts(o); part++)
+                for (int part = 1; part <= (Overlay.HasLight(o) ? Overlay.LightPart : Overlay.ColourParts(o)); part++)
                     changed = Math.Max(changed, Overlay.ColourSame(o, part));
             ModNotify.Show(Plugin.Instance, s.Player, ModNotifyPlace.Feed, changed == 0 ? "Nothing else to colour." : changed + " coloured.");
         }

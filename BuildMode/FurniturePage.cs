@@ -13,6 +13,7 @@ namespace BuildModeMod
         internal const string LooseNote = "Then it can be pushed again. When you're far away, it goes back to its old place.";
         internal const string LetLoose = "Let loose. It goes back to its own place when you go far away.";
 
+        internal const string PartNote = "Aim at it in Build mode to change or delete it.";
         internal const string ProtectLabel = "Protect missions";
         internal const string ProtectedLine = "Missions are protected: you can't change the things they need.";
         internal const string UnprotectedLine = "Missions are not protected.";
@@ -146,7 +147,7 @@ namespace BuildModeMod
             var items = Overlay.Changes.OrderBy(c => here == null ? 0f : Vector3.Distance(here.Value, c.Where)).Select(c =>
             {
                 var last = c;
-                return new MenuListItem(c.Name)
+                return new MenuListItem(Names.Title(c.Name, c.Label))
                 {
                     Key = c.Id,   // two pieces can have the same name
                     Value = here == null ? "" : Away(here.Value, c),
@@ -175,6 +176,11 @@ namespace BuildModeMod
             // The distance is to the spot, so it isn't said of a vehicle that's somewhere else.
             string state = State(c);
             page.Info(c.AwaitsGuests ? state : state + (here == null || state == VehicleText.AwayState ? "." : ", " + Away(here.Value, c) + " away."));
+            if (c.Part)
+            {
+                page.AddNote(PartNote);
+                return c;
+            }
             if (c.Placed)
             {
                 // A new piece can only be deleted, whether or not this version still knows it.

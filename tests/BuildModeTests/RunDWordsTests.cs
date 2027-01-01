@@ -298,6 +298,17 @@ public class RunDWordsTests
     }
 
     [Fact]
+    public void TheStackRunIsAWordOfItsOwnAndRunsOnlyWhenNamed()
+    {
+        var words = new[] { "rund", "s:stack" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsStack(words));
+        Assert.False(RunDWords.RunsStorey(words));
+        Assert.False(RunDWords.RunsStack(new[] { "rund" }));
+    }
+
+    [Fact]
     public void TheNearCostAloneRunsTheNearSectionWithItsCostPartOnly()
     {
         var words = new[] { "rund", "s:nearcost" };
@@ -318,6 +329,154 @@ public class RunDWordsTests
         Assert.True(RunDWords.RunsButtonsFix2(words));
         Assert.False(RunDWords.RunsButtonsFix(words));
         Assert.False(RunDWords.RunsButtonsFix2(new[] { "rund" }));
+    }
+
+    [Fact]
+    public void TheNameSectionRunsOnlyWhenAskedFor()
+    {
+        var words = new[] { "rund", "mods:both", "s:name" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsNaming(words));
+        Assert.False(RunDWords.RunsNaming(new[] { "rund" }));
+        Assert.False(RunDWords.RunsKeys(words));
+    }
+
+        [Fact]
+        public void The_script_section_runs_only_when_named()
+        {
+            Assert.True(RunDWords.RunsScripting(new[] { "rund", "mods:both", "s:scripted" }));
+            Assert.False(RunDWords.RunsScripting(new[] { "rund" }));
+            Assert.True(RunDWords.RunsScriptPack(new[] { "rund", "mods:both", "s:script" }));
+            Assert.False(RunDWords.RunsScriptPack(new[] { "rund", "s:scripted" }));
+            Assert.True(RunDWords.RunsPress(new[] { "rund", "s:press" }));
+            Assert.False(RunDWords.RunsPress(new[] { "rund", "s:script" }));
+            Assert.Empty(RunDWords.Unknown(new[] { "rund", "s:press" }));
+            Assert.True(RunDWords.RunsScriptFail(new[] { "rund", "s:scriptfail" }));
+            Assert.False(RunDWords.RunsScriptFail(new[] { "rund", "s:script" }));
+            Assert.False(RunDWords.RunsScriptPack(new[] { "rund", "s:scriptfail" }));
+            Assert.Empty(RunDWords.Unknown(new[] { "rund", "s:scriptfail" }));
+            Assert.Empty(RunDWords.Asked(new[] { "rund", "s:scriptfail" }));
+        }
+
+    [Fact]
+    public void TheLookAndKillSectionsRunOnlyWhenAskedFor()
+    {
+        var look = new[] { "rund", "mods:both", "s:look" };
+        var kill = new[] { "rund", "mods:both", "s:kill" };
+        Assert.Empty(RunDWords.Unknown(look.Concat(kill)));
+        Assert.Empty(RunDWords.Asked(look));
+        Assert.Empty(RunDWords.Asked(kill));
+        Assert.True(RunDWords.RunsLooks(look) && RunDWords.RunsKill(kill));
+        Assert.False(RunDWords.RunsLooks(kill) || RunDWords.RunsKill(look) || RunDWords.RunsLooks(new[] { "rund" }) || RunDWords.RunsKill(new[] { "rund" }));
+        Assert.False(RunDWords.RunsKeys(look) || RunDWords.RunsKeys(kill));
+    }
+
+    [Fact]
+    public void TheMarkerSectionRunsOnlyWhenAskedFor()
+    {
+        var words = new[] { "rund", "mods:both", "s:marker" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsMarkers(words));
+        Assert.False(RunDWords.RunsMarkers(new[] { "rund" }));
+        Assert.False(RunDWords.RunsKeys(words));
+    }
+
+    [Fact]
+    public void TheLightSectionRunsOnlyWhenAskedFor()
+    {
+        var words = new[] { "rund", "mods:both", "s:light" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsLights(words));
+        Assert.False(RunDWords.RunsLights(new[] { "rund" }));
+        Assert.False(RunDWords.RunsKeys(words));
+    }
+
+    [Fact]
+    public void TheTestMapsRunOnlyWhenAskedFor()
+    {
+        var words = new[] { "rund", "mods:both", "s:testmaps" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsTestMaps(words));
+        Assert.False(RunDWords.RunsTestMaps(new[] { "rund" }));
+        Assert.False(RunDWords.RunsKeys(words));
+    }
+
+    [Fact]
+    public void TheBallRunsOnlyWhenAskedFor()
+    {
+        var words = new[] { "rund", "mods:both", "s:ball" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsBall(words));
+        Assert.False(RunDWords.RunsBall(new[] { "rund" }));
+        Assert.False(RunDWords.RunsKeys(words));
+    }
+
+    [Fact]
+    public void TheRaceRunsOnlyWhenAskedFor()
+    {
+        var words = new[] { "rund", "mods:build", "s:race" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsRace(words));
+        Assert.False(RunDWords.RunsRace(new[] { "rund" }));
+        Assert.False(RunDWords.RunsKeys(words));
+    }
+
+    [Fact]
+    public void TheRoleplayingMapAloneRunsOnlyWhenAskedFor()
+    {
+        var words = new[] { "rund", "mods:build", "s:testroleplay" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsTestRoleplay(words));
+        Assert.False(RunDWords.RunsTestRoleplay(new[] { "rund" }));
+        Assert.False(RunDWords.RunsKeys(words));
+    }
+
+    [Fact]
+    public void TheFarSitesRunOnlyWhenAskedFor()
+    {
+        var words = new[] { "rund", "mods:build", "s:farsites" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsFarSites(words));
+        Assert.False(RunDWords.RunsFarSites(new[] { "rund" }));
+        Assert.False(RunDWords.RunsKeys(words));
+    }
+
+    [Fact]
+    public void TheTagsRunOnlyWhenAskedFor()
+    {
+        var words = new[] { "rund", "mods:both", "s:tags" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsTags(words));
+        Assert.False(RunDWords.RunsTags(new[] { "rund" }));
+        Assert.False(RunDWords.RunsKeys(words));
+    }
+
+    [Theory]
+    [InlineData("s:tags")]
+    [InlineData("s:ball")]
+    [InlineData("s:testmaps")]
+    [InlineData("s:marker")]
+    public void TheNewWordsStartAloneAndTogether(string word)
+    {
+        var all = new[] { "s:tags", "s:ball", "s:testmaps", "s:marker" };
+        foreach (var words in new[] { new[] { "rund", "mods:both", word }, new[] { "rund", "mods:both" }.Concat(all).ToArray() })
+        {
+            Assert.Empty(RunDWords.Unknown(words));
+            Assert.Empty(RunDWords.Asked(words));
+            var runs = new[] { RunDWords.RunsTags(words), RunDWords.RunsBall(words), RunDWords.RunsTestMaps(words), RunDWords.RunsMarkers(words) };
+            for (int i = 0; i < all.Length; i++) Assert.Equal(words.Contains(all[i]), runs[i]);
+            Assert.False(RunDWords.RunsKeys(words));
+            Assert.False(RunDWords.RunsMark(words));
+        }
     }
 
     [Fact]

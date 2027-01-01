@@ -5,7 +5,7 @@
     <Version>0.1.1</Version>
     <BepInExPluginGuid>cwan.mapeditor</BepInExPluginGuid>
     <BepInExPluginName>Map Editor</BepInExPluginName>
-    <ToolkitVersion>0.7.0</ToolkitVersion>
+    <ToolkitVersion>0.7.2</ToolkitVersion>
     <MapOverlayDir Condition="'$(MapOverlayDir)' == ''">$(MSBuildThisFileDirectory)../../MapOverlay/MapOverlay</MapOverlayDir>
   </PropertyGroup>
 

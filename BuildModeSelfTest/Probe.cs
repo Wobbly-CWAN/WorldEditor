@@ -286,7 +286,7 @@ namespace BuildModeSelfTest
         /// Pushes the stick towards a point, whatever the camera faces, for at most this long, until within 0.4 m, or until
         /// <paramref name="until"/> says so; then waits <paramref name="settle"/> seconds.
         /// </summary>
-        private static IEnumerator WalkTowards(Vector3 target, float seconds, Func<bool> until = null, float settle = 0.5f)
+        private static IEnumerator WalkTowards(Vector3 target, float seconds, Func<bool> until = null, float settle = 0.5f, bool gameClock = false)
         {
             var mapping = AccessTools.Property(AccessTools.TypeByName("Rewired.ReInput"), "mapping").GetValue(null, null);
             var actionId = AccessTools.Method(mapping.GetType(), "GetActionId", new[] { typeof(string) });
@@ -300,8 +300,9 @@ namespace BuildModeSelfTest
             try
             {
                 _probeWalker = AccessTools.Method(input.GetType(), "GetRewiredPlayer").Invoke(input, null);
-                float t0 = Time.realtimeSinceStartup;
-                while (Time.realtimeSinceStartup - t0 < seconds)
+                // gameClock: the seconds are the game's, which the character walks by; five times that in real ones at most.
+                float t0 = Time.realtimeSinceStartup, g0 = Time.time;
+                while (gameClock ? Time.time - g0 < seconds && Time.realtimeSinceStartup - t0 < seconds * 5f : Time.realtimeSinceStartup - t0 < seconds)
                 {
                     var way = target - pc.GetPlayerTransform().position;
                     way.y = 0f;

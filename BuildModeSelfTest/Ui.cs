@@ -270,12 +270,15 @@ namespace BuildModeSelfTest
             KitProbe.Focus(p, "Physics");
             KitProbe.Focus(p2, "Colour");
             yield return Wait(0.3f);
-            KitProbe.Move(p2, "Colour", 1);
+            // "Colour" opens the colour window, so the colour is set directly. Both windows are then built anew, as after a
+            // change made in one of them, which is what gives 'Original look' something to clear.
+            bool set = Overlay.SetColour(Couch(), 1, "white");
+            FurnitureWindow.RefreshAll();
             yield return Wait(0.8f);
-            Check("split-screen: player 2's colour shows in player 1's window, and each cursor stays on its own row",
-                Row(p, "Colour")?.Value == "White" && KitProbe.Window(p) != null && KitProbe.Window(p2) != null
+            Check("split-screen: a colour goes on with both windows open, and each cursor stays on its own row",
+                set && Is(Couch(), "white") && KitProbe.Window(p) != null && KitProbe.Window(p2) != null
                     && Row(p, "Physics")?.Focused == true && Row(p2, "Colour")?.Focused == true,
-                $"player 1: {Rows(p)} (on Physics {Row(p, "Physics")?.Focused}); player 2: {Rows(p2)} (on Colour {Row(p2, "Colour")?.Focused})");
+                $"set {set}, painted '{Painted(Couch()) ?? "-"}'; player 1: {Rows(p)} (on Physics {Row(p, "Physics")?.Focused}); player 2: {Rows(p2)} (on Colour {Row(p2, "Colour")?.Focused})");
             KitProbe.Press(p2, "Original look");
             yield return Wait(0.8f);
             KitProbe.Move(p2, "Physics", 1);
@@ -324,10 +327,11 @@ namespace BuildModeSelfTest
             yield return PlaceUp(new Vector3(middle.center.x, middle.min.y, middle.center.z), middle.center + Vector3.forward);
             yield return OpenDeleted(p);
             bool pressed = KitProbe.Press(p, "Put back");
-            yield return Wait(1.5f);
+            var seen = new Outcome();
+            yield return Seeing("Something is in the way. Move it and try again.", seen, 1.5f);   // the couch is tried first
             Check("'Put back' with the player in its place says so and keeps the record",
-                pressed && NotifyText(pc, "Upper center") == "Something is in the way. Move it and try again." && Couch() == null && Overlay.Changes.Any(c => c.Deleted),
-                $"pressed {pressed}, shows '{NotifyText(pc, "Upper center")}', couch {Couch() != null}, player at {pc.GetPlayerTransform().position:F2}, {Statuses()}; {Rows(p)}");
+                pressed && seen.Ok && Couch() == null && Overlay.Changes.Any(c => c.Deleted),
+                $"pressed {pressed}, line seen {seen.Ok}, then '{NotifyText(pc, "Upper center")}', couch {Couch() != null}, player at {pc.GetPlayerTransform().position:F2}, {Statuses()}; {Rows(p)}");
             yield return Shot("put-back-blocked");
             ModMenu.Close(p);
             yield return Wait(0.5f);

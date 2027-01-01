@@ -612,13 +612,13 @@ namespace BuildModeSelfTest
             if (held == null) { Check($"sea 6: it's carried ({what})", false, ShapeState()); yield break; }
             yield return LookAt(p, target);
             yield return Wait(1f);
-            yield return Tap(p, ModFlyButton.Use);
-            yield return Wait(0.7f);
+            var seen = new Outcome();
+            yield return TapSeeing(p, ModFlyButton.Use, line, seen);
             string shows = NotifyText(LocalPc(), "Upper center");
             var at = held.IsValid ? held.GameObject.transform.position : Vector3.zero;
             Check($"sea 6: {what} it isn't put down, and it says '{line}'",
-                shows == line && BuildMode.HeldBy(p) == held && held.IsHeld && Vector3.Distance(at, target) < 2f && ShapeRecs().Count == records,
-                $"shows '{shows}', at {at:F1}, held {Named(BuildMode.HeldBy(p))}, {records} record(s) before, {ShapeState()}");
+                seen.Ok && BuildMode.HeldBy(p) == held && held.IsHeld && Vector3.Distance(at, target) < 2f && ShapeRecs().Count == records,
+                $"line seen {seen.Ok}, then '{shows}', at {at:F1}, held {Named(BuildMode.HeldBy(p))}, {records} record(s) before, {ShapeState()}");
             yield return Tap(p, ModFlyButton.Back);
             yield return Wait(1f);
             BuildMode.CameraOf(p)?.Stop();

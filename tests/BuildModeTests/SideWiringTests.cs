@@ -23,11 +23,11 @@ namespace BuildModeTests
         [Theory]
         [InlineData("Again.cs", "Back = look?.Back")]
         [InlineData("BuildMode.cs", "Overlay.DressNew(o, colour, colour2, otherSide)")]
-        [InlineData("BuildMode.cs", "NoneLine, hole, turn, back, colour2);")]   // and a lamp its frame
-        [InlineData("BuildMode.cs", "Again.Turn(last.Key, last.Yaw), last.Back)")]
-        [InlineData("BuildMode.cs", "Again.Turn(key, Again.YawOf(pointed)), look.Back)")]
+        [InlineData("BuildMode.cs", "NoneLine, hole, turn, back, colour2, ")]   // and a lamp its frame
+        [InlineData("BuildMode.cs", "Again.Turn(last.Key, last.Yaw), last.Back, ")]
+        [InlineData("BuildMode.cs", "Again.Turn(key, Again.YawOf(pointed)), look.Back, ")]
         [InlineData("BuildMode.cs", "Back = look.Back, Size")]
-        [InlineData("BuildMode.cs", "next.Hole, null, next.Back)")]
+        [InlineData("BuildMode.cs", "next.Hole, null, next.Back, ")]
         public void Another_one_like_it_takes_the_back(string file, string code) => Assert.Contains(code, Source(file));
     }
 }

@@ -354,7 +354,12 @@ namespace BuildModeSelfTest
             ModMenu.Open(p);
             yield return Wait(0.8f);
             bool pressed = KitProbe.OpenEntry(p, "Paint mode");
-            yield return Wait(0.6f);
+            // The menu closes first, which takes a second or more on a slow PC.
+            float asked = Time.realtimeSinceStartup;
+            int askedFrame = Time.frameCount;
+            var started = new Outcome();
+            yield return Until(() => PtPainting(p), 5f, started);
+            Info($"[paint] the mod menu's entry: {Time.realtimeSinceStartup - asked:F2} s, {Time.frameCount - askedFrame} frames");
             var lit = PtSession(p)?.Paint.Lit;
             Check("paint 1: the mod menu's entry starts Paint Mode, the menu closed", pressed && PtPainting(p) && !ModMenu.IsOpen(p),
                 $"pressed {pressed}, {RundWhy(p)}");

@@ -169,6 +169,7 @@ namespace BuildModeSelfTest
         protected override void BeforeWorld()
         {
             if (Words.Contains("migcheck")) { MigBefore(); return; }
+            if (Words.Contains("guide")) { GuideBefore(); return; }
             if (!RunWords.NewWorld(_only.Value)) return;
             CatSay($"run-word-rule: '{_only.Value}' plays a world of its own");
             // The kit loads the slot even when this throws, so the gate goes in whatever happens before it.

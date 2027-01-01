@@ -17,6 +17,7 @@ namespace BuildModeMod
         internal const string LeashLine = "Too far. Walk closer to build here.";
         internal const string HomeLine = "Too far from where it belongs. Put it down closer.";
         internal const string BlockedLine = "Something is in the way.";
+        internal const string ScriptsWaitLine = "Doors and lamps look the way you built them. Scripts change them again when you leave Build Mode.";
         internal const string OwnLine = "You're standing there. Try another spot.";
         internal const string OtherLine = " is standing there.";
         internal const string FailedLine = "Couldn't put it down. Try again.";
@@ -136,9 +137,11 @@ namespace BuildModeMod
             internal Quaternion Picked, ShownRotation;   // its rotation at pick-up; the pose it was last moved to
             internal Vector3 Shown;
             internal float Turn, Raise;
+            internal float MarkerRaise;   // what Ctrl and the wheel added to the last marker: one that belongs to it starts with it
             internal float Snap;   // the wall's straightening, on top of Turn
             internal bool Free;    // turned by hand: walls don't straighten it
             internal ModWorldObject Pointed;
+            internal ModWorldObject FarPointed;   // what's pointed at when it's a marker too far to carry
             internal ModWorldObject DeleteNext;   // to be deleted once it's back in its place, and since when it has waited
             internal float DeleteAt;
             internal bool DeleteWhole;   // the building it's in is asked about, not the thing alone
@@ -187,7 +190,10 @@ namespace BuildModeMod
         {
             internal string Key, Colour, Colour2;
             internal Paint Back;   // a two-sided wall's other side
+            internal string Light;   // a lamp's own light colour and brightness
+            internal float? Brightness;
             internal float[] Size, Hole;
+            internal MapItem Marker;
         }
 
         /// <summary>
@@ -262,6 +268,9 @@ namespace BuildModeMod
         internal static bool CanPaintNow(Session s) => s.Held == null && !s.Taking && s.Next == null && s.JustPut == null && s.Pick == null
             && s.DeleteNext == null && !s.Fine.Busy && !s.Building.Busy && !Linking.Busy(s);
 
+        /// <summary>Anybody in a session, or starting one. Paint Mode counts.</summary>
+        internal static bool AnyBuilding => Sessions.Count > 0 || Pending.Count > 0;
+
         /// <summary>Flying, or about to start.</summary>
         internal static bool IsBuilding(ModPlayer p) => p != null && (Sessions.ContainsKey(p) || Pending.ContainsKey(p));
 
@@ -307,7 +316,12 @@ namespace BuildModeMod
         internal static void Start(ModPlayer player, bool paint = false)
         {
             if (player == null || Sessions.ContainsKey(player)) return;
-            if (!Overlay.CanEdit) { Say(player, Overlay.WhyNot == OfflineLine ? OfflineLine : CantLine); return; }
+            if (!Overlay.CanEdit)
+            {
+                // Those two say what to do; the others are over in a moment.
+                Say(player, Overlay.WhyNot == OfflineLine || Overlay.WhyNot == Overlay.NotHere ? Overlay.WhyNot : CantLine);
+                return;
+            }
             var session = new Session { Player = player };
             var camera = ModFlyCamera.Start(Plugin.Instance, player, new ModFlyOptions { Ended = why => Ended(session, why) });
             if (!camera.Active)
@@ -319,6 +333,7 @@ namespace BuildModeMod
             session.Camera = camera;
             if (!NoMenuAtStart && !paint) session.MenuAt = Time.frameCount;
             Sessions[player] = session;
+            if (Overlay.ScriptsShow) Say(player, ScriptsWaitLine);
             if (paint) PaintMode.Enter(session, false);
             Overlay.ShowSpawns(true);   // before anything can be taken in hand
         }
@@ -459,10 +474,18 @@ namespace BuildModeMod
 
         // An object of the game or a shape, with colours of its own, a shape with its size too; byItself: the same again after a put-down.
         private static void TakeKey(Session s, string key, string colour, string colour2, float[] size, bool byItself, float[] hole = null,
-            Quaternion? turn = null, Paint back = null)
+            Quaternion? turn = null, Paint back = null, string light = null, float? brightness = null)
         {
-            if (Catalogue.Find(key)?.Kind == Catalogue.Part) TakeShape(s, key, colour, size, byItself, NoneLine, hole, turn, back, colour2);
+            if (Catalogue.Find(key)?.Kind == Catalogue.Part) TakeShape(s, key, colour, size, byItself, NoneLine, hole, turn, back, colour2, light, brightness);
             else Take(s, key, colour, colour2, byItself, turn);
+        }
+
+        // What was just taken is a copy of this marker or start place; anything else: nothing to hand on.
+        private static void HandOn(Session s, MapItem marker)
+        {
+            if (marker != null && s.Held != null) Overlay.CopyMarker(s.Held, marker);
+            // As high as the last one. A new one from the Build window starts low: at 200 m it would be out of sight.
+            if (marker != null) s.Raise = s.MarkerRaise;
         }
 
         private static void Take(Session s, string prefabId, string colour, string colour2, bool byItself, Quaternion? turn = null)
@@ -524,7 +547,7 @@ namespace BuildModeMod
         }
 
         private static void TakeShape(Session s, string key, string colour, float[] size, bool byItself, string failed, float[] hole = null,
-            Quaternion? turn = null, Paint otherSide = null, string colour2 = null)
+            Quaternion? turn = null, Paint otherSide = null, string colour2 = null, string light = null, float? brightness = null)
         {
             PutBack(s);
             CancelTake(s);
@@ -533,7 +556,7 @@ namespace BuildModeMod
             var back = -aim.direction;
             back.y = 0f;
             // A spawn point's arrow points away from the camera: the way the builder looks.
-            var rotation = turn ?? (back.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(key == SpawnKey ? -back : back) : Quaternion.identity);
+            var rotation = turn ?? (back.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(key == SpawnKey || Shapes.IsMarker(key) ? -back : back) : Quaternion.identity);
             s.Wanted = null;
             // A copy built larger than the menu's arrives farther off.
             float ahead = size == null ? Ahead(key) : Mathf.Min(NewFarthest, Mathf.Max(Ahead(key), Mathf.Max(size[0], size[2])));
@@ -545,6 +568,7 @@ namespace BuildModeMod
                 return;
             }
             Overlay.DressNew(o, colour, colour2, otherSide);
+            Overlay.LightNew(o, light, brightness);
             bool house = key == HouseKey;
             float? level = Overlay.ShapeLevel(o);
             if (house && StandHouse(s, o, rotation) is Vector3 stand && o.MoveHeld(stand, rotation)) position = stand;
@@ -691,6 +715,7 @@ namespace BuildModeMod
             s.LetGo = Time.unscaledTime;   // the press that closes that window mustn't leave
             ModWorldObjects.Highlight(s.Player, null);
             ModHints.Clear(Plugin.Instance, s.Player);
+            MarkerShow.Hide(s.Player);
         }
 
         // The held piece goes back first, then the camera.
@@ -784,6 +809,7 @@ namespace BuildModeMod
             if (why == ModFlyEnd.WorldUnloaded) Again.Forget();
             ModWorldObjects.Highlight(s.Player, null);
             ModHints.Clear(Plugin.Instance, s.Player);
+            MarkerShow.Hide(s.Player);
         }
 
         private static void Step(Session s)
@@ -818,6 +844,7 @@ namespace BuildModeMod
                 if (FurnitureWindow.Outline(s.Player) is List<ModWorldObject> whole) ModWorldObjects.Highlight(s.Player, whole, null);
                 else Linking.Show(s, s.Pointed != null && s.Pointed.IsValid ? s.Pointed : null, null, null, null);
                 ModHints.Clear(Plugin.Instance, s.Player);
+                MarkerShow.Hide(s.Player);
                 return;
             }
             if (Linking.Step(s)) return;
@@ -846,6 +873,7 @@ namespace BuildModeMod
                     if (camera.AtRange) Say(s.Player, LeashLine);
                     ModWorldObjects.Highlight(s.Player, null);
                     ModHints.Clear(Plugin.Instance, s.Player);
+                    MarkerShow.Hide(s.Player);
                     return;
                 }
                 pointed = s.Pointed = PointedAt(s);
@@ -867,13 +895,16 @@ namespace BuildModeMod
             {
                 ModWorldObjects.Highlight(s.Player, null);
                 ModHints.Clear(Plugin.Instance, s.Player);
+                MarkerShow.Hide(s.Player);
                 return;
             }
 
             var shown = s.Held ?? pointed;
             var slots = s.Held != null ? s.Slots : null;
             Linking.Show(s, shown, null, null, slots?.Band, slots != null && slots.Band == Snapping.Refused);
-            ModHints.Set(Plugin.Instance, s.Player, slots?.Why ?? (shown != null ? Overlay.NameOf(shown) : ""),
+            MarkerShow.Draw(s);
+            ModHints.Set(Plugin.Instance, s.Player, slots?.Why ?? (s.Held != null && Overlay.IsMarkerPiece(s.Held) ? MarkerLine(s.Held)
+                    : shown != null ? Overlay.TitleOf(shown) : ""),
                 s.Held != null ? Offered(slots.Hints ?? HeldHints(s), slots.Band == Snapping.Refused)
                     : Again.Hints(s.Player, pointed == null ? EmptyHints : Pointing(s, pointed)), true);
         }
@@ -971,7 +1002,8 @@ namespace BuildModeMod
                 var last = Again.Of(s.Player);
                 s.Wanted = null;
                 s.LeftWaits = button;
-                TakeKey(s, last.Key, last.Colour, last.Colour2, last.Size, false, last.Hole, Again.Turn(last.Key, last.Yaw), last.Back);
+                TakeKey(s, last.Key, last.Colour, last.Colour2, last.Size, false, last.Hole, Again.Turn(last.Key, last.Yaw), last.Back, last.Light, last.Brightness);
+                HandOn(s, last.Marker);
                 return;
             }
             else if (MenuKeys.Pressed(camera)) s.MenuAt = Time.frameCount;
@@ -995,7 +1027,8 @@ namespace BuildModeMod
             }
             var look = Overlay.LookOf(pointed);
             TakeKey(s, key, look.Colour, look.Colour2, Overlay.ShapeSize(pointed), false, Overlay.ShapeHole(pointed),
-                Again.Turn(key, Again.YawOf(pointed)), look.Back);
+                Again.Turn(key, Again.YawOf(pointed)), look.Back, look.LightColour, look.Brightness);
+            HandOn(s, Overlay.MarkerTemplate(pointed));
             return true;
         }
 
@@ -1051,6 +1084,43 @@ namespace BuildModeMod
         // One that can be changed wins over a locked one in reach. What the rays find is kept, so each is cast once.
         private static ModWorldObject PointedAt(Session s)
         {
+            s.FarPointed = null;
+            return NearPointed(s) ?? (s.FarPointed = FarMarker(s));
+        }
+
+        // A marker or start place far off, up in the air perhaps: Change, Copy and Delete work on it.
+        private static ModWorldObject FarMarker(Session s)
+        {
+            if (!Overlay.Markers().Any()) return null;
+            var markers = new List<ModWorldObject>();
+            var middles = new List<Vector3>();
+            foreach (var rec in Overlay.Markers())
+            {
+                var live = Overlay.BuiltShape(rec.Id);
+                if (live == null || !live.IsValid) continue;
+                markers.Add(live);
+                middles.Add(live.GameObject.transform.position + Vector3.up * (rec.Size != null && rec.Size.Length == 3 ? rec.Size[1] / 2f : 0f));
+            }
+            var aim = s.Camera.Aim;
+            int found = MarkerHand.Far(middles, aim, middle => ModWorldObjects.Surface(new Ray(aim.origin, middle - aim.origin),
+                Vector3.Distance(aim.origin, middle) - MarkerHand.SolidMargin, out _, out _));
+            return found < 0 ? null : markers[found];
+        }
+
+        private static ModWorldObject NearPointed(Session s)
+        {
+            var thing = ThingAt(s);
+            var ray = s.Camera.Aim;
+            var bar = Overlay.MarkerBar(ray, MarkerHand.PickReach, out float barAt);
+            var box = Overlay.MarkerBox(ray, MarkerHand.PickReach, out float boxAt);
+            if (bar == null && box == null) return thing;
+            float? solid = ModWorldObjects.Surface(ray, MarkerHand.PickReach, out var hit, out _) ? Vector3.Distance(ray.origin, hit) : (float?)null;
+            var picked = MarkerHand.Pick(bar != null ? barAt : (float?)null, box != null ? boxAt : (float?)null, solid, thing != null);
+            return picked == MarkerHand.Picked.Bar ? bar : picked == MarkerHand.Picked.Box ? box : thing;
+        }
+
+        private static ModWorldObject ThingAt(Session s)
+        {
             var aim = s.Camera.Aim;
             var centre = ModWorldObjects.At(aim, Aim.Range);
             if (centre != null && Overlay.CanChange(centre)) return centre;
@@ -1074,6 +1144,12 @@ namespace BuildModeMod
         internal static void PickUp(Session s, ModWorldObject o, bool asked = false)
         {
             s.Wanted = null;
+            // It would jump to 20 m in front of the builder.
+            if (o == s.FarPointed)
+            {
+                Say(s.Player, MarkerHand.TooFarToCarry(Again.UsesKeys(s.Player)));
+                return;
+            }
             if (o.IsInUse)
             {
                 Say(s.Player, InUseLine);
@@ -1159,8 +1235,13 @@ namespace BuildModeMod
             if (Catalogue.Find(held.Origin.PrefabId)?.Floats == true)
                 s.Level = Aim.Water(camera.Aim, point => Overlay.FloatLevel(held, point), ModWorldObjects.Surface);
             Vector3 position;
-            bool hung = Hang.At(s, held, out position, out var onWall);
-            if (hung) rotation = onWall;
+            bool marker = Overlay.IsMarkerPiece(held);
+            bool hung = false;
+            var onWall = rotation;
+            if (marker) position = MarkerAt(s, held);
+            else hung = Hang.At(s, held, out position, out onWall);
+            if (marker) { }
+            else if (hung) rotation = onWall;
             else if (s.Level is float level) position = Aim.Sea(camera.Aim, level);
             else if (!s.House && !s.Big)
             {
@@ -1183,6 +1264,34 @@ namespace BuildModeMod
             if (s.CameByItself && Presses.TooSoon(s.LetGo, Time.unscaledTime)) return;
             if (hung) Hang.Put(s, held, position, rotation);
             else Put(s, held, position, rotation);
+        }
+
+        // A marker needs no floor: on the water or the ground the view meets close by, else in the air in front.
+        private static Vector3 MarkerAt(Session s, ModWorldObject held)
+        {
+            var aim = s.Camera.Aim;
+            Vector3? solid = ModWorldObjects.Surface(aim, MarkerHand.SolidReach, out var hit, out _) ? hit : (Vector3?)null;
+            var water = MarkerHand.Water(aim, solid, Overlay.WaterAt);
+            var size = Overlay.ShapeSize(held);
+            return MarkerHand.Place(aim, solid, water, Overlay.MenuKey(held) == Shapes.MarkerRing, size?[1] ?? 0f, s.Raise);
+        }
+
+        // "Island race 4, 62 m up, 180 m from number 3"
+        private static string MarkerLine(ModWorldObject held)
+        {
+            var at = held.GameObject.transform.position;
+            var (name, number) = Overlay.MarkerNamed(held);
+            float? up = null;
+            float height = Overlay.ShapeSize(held)?[1] ?? 0f;
+            var down = MarkerHand.FloorFrom(at, Overlay.MenuKey(held) == Shapes.MarkerRing, height);
+            if (ModWorldObjects.Surface(new Ray(down, Vector3.down), 600f, out var ground, out _))
+            {
+                float floor = Mathf.Max(ground.y, Overlay.WaterAt(ground) ?? ground.y);
+                up = Mathf.Max(0f, at.y - floor);
+            }
+            var before = number is int n ? MarkerHand.Before(MarkerShow.Points(held), name, n) : null;
+            float? from = before is MarkerHand.Point p ? Vector3.Distance(at + Vector3.up * height, p.At) : (float?)null;
+            return MarkerHand.HandLine(Overlay.NameOf(held), name, number, up, before?.Number, from);
         }
 
         /// <summary>The held thing goes a step towards where it's wanted.</summary>
@@ -1228,13 +1337,17 @@ namespace BuildModeMod
                 Say(s.Player, problem);
                 return;
             }
+            // A new one put down unraised: what comes after it is low again.
+            if (s.New && Overlay.IsMarkerPiece(held)) s.MarkerRaise = s.Raise;
             s.Press.Start(HoldA.WindowLimit);
             var leaving = Again.Leaving(s, held, rotation, true);
             Overlay.Move(held, position, rotation, result =>
             {
                 if (result == ModRespawnResult.Done)
                 {
+                    if (leaving != null && held.IsValid) leaving.Marker = Overlay.MarkerTemplate(held);
                     Again.Keep(s.Player, leaving);
+                    if (held.IsValid && Overlay.StartWarning(held, position) is string drops) Say(s.Player, drops);
                     if (s.NewSpawn && s.Player.IsValid) ModNotify.Show(Plugin.Instance, s.Player, ModNotifyPlace.Feed, SpawnPutLine);
                     s.NewSpawn = false;
                     bool mine = s.Held == held || s.Held == null && !s.Taking;
@@ -1254,7 +1367,10 @@ namespace BuildModeMod
             string again = s.New && !NoAgain ? Overlay.CopyKey(held) : null;
             if (again == null) return null;
             var look = Overlay.HandLook(s.Player, held);
-            return new Next { Key = again, Colour = look.Colour, Colour2 = look.Colour2, Back = look.Back, Size = Overlay.ShapeSize(held), Hole = Overlay.ShapeHole(held) };
+            var next = new Next { Key = again, Colour = look.Colour, Colour2 = look.Colour2, Back = look.Back, Size = Overlay.ShapeSize(held), Hole = Overlay.ShapeHole(held),
+                Light = look.LightColour, Brightness = look.Brightness };
+            next.Marker = Overlay.MarkerTemplate(held);
+            return next;
         }
 
         /// <summary>What was held is down.</summary>
@@ -1288,7 +1404,8 @@ namespace BuildModeMod
             s.Next = null;
             if (s.Held != null || !Overlay.CanEdit || !Sessions.TryGetValue(s.Player, out var now) || now != s || !s.Camera.Active) return;
             s.LetGo = Time.unscaledTime;
-            TakeKey(s, next.Key, next.Colour, next.Colour2, next.Size, true, next.Hole, null, next.Back);
+            TakeKey(s, next.Key, next.Colour, next.Colour2, next.Size, true, next.Hole, null, next.Back, next.Light, next.Brightness);
+            HandOn(s, next.Marker);
         }
 
         internal static bool Indoors(Vector3 position) =>
@@ -1296,7 +1413,8 @@ namespace BuildModeMod
 
         internal static void Raise(Session s, int step)
         {
-            s.Raise = Aim.Raised(s.Raise, step, s.Lowest);
+            if (Overlay.IsMarkerPiece(s.Held)) s.Raise = s.MarkerRaise = Aim.RaisedMarker(s.Raise, step);
+            else s.Raise = Aim.Raised(s.Raise, step, s.Lowest);
             s.CameByItself = false;
         }
 

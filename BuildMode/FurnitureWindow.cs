@@ -12,6 +12,7 @@ namespace BuildModeMod
     {
         private const string TooFar = "Too far from where it belongs. Push it back to fix it here.";
 
+        internal const string LightColourLabel = "Light colour", BrightnessLabel = "Brightness";
         internal const string FixedNote = "Off: nobody can push it.";
         internal const string LooseNote = "On: it can be pushed. When you're far away, it goes back.";
         internal const string NewLooseNote = "On: it can be pushed. When you're far away, it goes back.";
@@ -22,6 +23,7 @@ namespace BuildModeMod
             internal ModWorldObject Object;
             internal bool Home, Ready, InUse, Away;
             internal List<ModWorldObject> Building;   // outlined while its rows are there
+            internal readonly ScriptDraft Draft = new ScriptDraft();
         }
 
         private static readonly Dictionary<ModPlayer, Shown> Windows = new Dictionary<ModPlayer, Shown>();
@@ -32,7 +34,7 @@ namespace BuildModeMod
             if (Windows.TryGetValue(player, out var old) && old.Window.Active) return;
             o.Prepare();   // a tree: Delete waits for it
             var shown = new Shown { Object = o, Home = o.InHomeArea, Ready = o.IsReady, InUse = InUse(o), Away = Away(o) };
-            var window = ModUI.OpenWindow(Plugin.Instance, player, Overlay.NameOf(o), page => Build(page, o), Closed,
+            var window = ModUI.OpenWindow(Plugin.Instance, player, Overlay.TitleOf(o), page => Build(page, shown.Object), Closed,
                 new ModWindowOptions { Placement = ModWindowPlacement.DockedRight, Size = ModWindowSize.Small });
             if (!window.Active)
             {
@@ -43,10 +45,21 @@ namespace BuildModeMod
             Windows[player] = shown;
         }
 
+        /// <summary>The window's thing has been made anew, as a marker of another size is: the window goes on with that one.</summary>
+        internal static void Follow(ModPlayer player, ModWorldObject o)
+        {
+            if (player == null || o == null || !Windows.TryGetValue(player, out var s)) return;
+            s.Object = o;
+            s.Window.Refresh();
+        }
+
         // Only asked of vehicles: they're the ones that can be sat in, and leave their spot.
         private static bool InUse(ModWorldObject o) => o.IsVehicle && o.IsInUse;
 
         private static bool Away(ModWorldObject o) => o.IsVehicle && Overlay.IdFor(o) is string id && Overlay.ShownAway(id);
+
+        internal static ScriptDraft Draft(ModPlayer player) =>
+            player != null && Windows.TryGetValue(player, out var s) ? s.Draft : new ScriptDraft();
 
         internal static bool AnyOpen => Windows.Count > 0;
 
@@ -140,6 +153,8 @@ namespace BuildModeMod
                 window.Refresh();
             });
             original.Enabled = Overlay.LookOf(o).Any;
+            NameRow(page, o);
+            ScriptRows.Row(page, o);
             DeleteRow(page, o);
         }
 
@@ -172,6 +187,8 @@ namespace BuildModeMod
             back.Enabled = o.IsFixed;
             ColourRow(page, o);
             TuneRows(page, o);
+            NameRow(page, o);
+            ScriptRows.Row(page, o);
             DeleteRow(page, o).Enabled = o.IsReady;
         }
 
@@ -181,6 +198,8 @@ namespace BuildModeMod
             ColourRow(page, o);
             TuneRows(page, o);
             if (Catalogue.Find(o.Origin.PrefabId) is CatalogueItem item && MenuWords.About(item) is string about) page.AddNote(about);
+            NameRow(page, o);
+            ScriptRows.Row(page, o);
             DeleteRow(page, o);
         }
 
@@ -220,6 +239,8 @@ namespace BuildModeMod
             });
             back.Enabled = away;
             page.AddNote(VehicleText.LoadNote);
+            NameRow(page, o);
+            ScriptRows.Row(page, o);
             DeleteRow(page, o, BuildMenu.TabIcon("delete")).Enabled = !inUse;
         }
 
@@ -233,9 +254,21 @@ namespace BuildModeMod
         {
             var player = page.Player;
             var window = page.Window;
+            if (Overlay.IsMarkerPiece(o))
+            {
+                NameRow(page, o);
+                MarkerRows.Rows(page, o);
+                TuneRows(page, o);
+                ScriptRows.Row(page, o);
+                DeleteRow(page, o);
+                return;
+            }
             ColourRow(page, o);
+            if (Overlay.HasLight(o)) LightRows(page, o);
             TuneRows(page, o);
             if (Overlay.NameOf(o) == Overlay.ShapeName(BuildMode.SpawnKey)) page.AddNote(BuildMode.SpawnPutLine);
+            NameRow(page, o);
+            ScriptRows.Row(page, o);
             DeleteRow(page, o);
             // What goes on the water stays a group; anything else is whatever it's built together with.
             string kit = Overlay.KitName(o);
@@ -322,6 +355,55 @@ namespace BuildModeMod
                     }
                 });
         }
+
+        // A ceiling lamp's own light: the colour in the colour window's third tab, and how bright.
+        private static void LightRows(MenuPage page, ModWorldObject o)
+        {
+            var player = page.Player;
+            var window = page.Window;
+            if (!(Overlay.ShownColour(o, Overlay.LightPart) is Color32 now)) return;
+            page.AddButton(LightColourLabel, ColourWindow.Square(now), () =>
+            {
+                if (ColourWindow.WhyNot(player, o) is string why)
+                {
+                    ModNotify.Show(Plugin.Instance, player, ModNotifyPlace.UpperCenter, why, new ModNotifyOptions { Seconds = 3f });
+                    return;
+                }
+                window.Close();
+                ColourWindow.Open(player, o, () => Open(player, o), null, Overlay.LightPart);
+            });
+            page.AddSlider(BrightnessLabel, () => Overlay.BrightnessOf(o), value =>
+            {
+                if (!o.IsValid) return;
+                Overlay.SetBrightness(o, value, player);
+                window.Refresh();
+            }, 0.1f, 0f, 2f);
+        }
+
+        // Not the first row: the cursor starts there. The Spawn point has none: there's one, and no part to find by name.
+        private static void NameRow(MenuPage page, ModWorldObject o)
+        {
+            var player = page.Player;
+            var window = page.Window;
+            if (o.IsPlain && Overlay.NameOf(o) == Overlay.ShapeName(BuildMode.SpawnKey)) return;
+            window.Title = Overlay.TitleOf(o);   // also after an undo
+            var row = page.AddInput("Name", () => Overlay.LabelOf(o) ?? "", text =>
+            {
+                if (!o.IsValid) return;
+                Overlay.SetLabel(o, text, player);
+                window.Refresh();
+            }, new MenuInputOptions { MaxLength = Names.Most, Placeholder = "none", Validate = Names.WhyNot });
+            row.Enabled = Overlay.CanName(o);
+            if (!row.Enabled) row.Help = WhyNoName(o);
+            string label = Overlay.LabelOf(o);
+            int count = label == null ? 0 : Overlay.NamesNow().Count(label);
+            if (count > 1) page.AddNote(count + " things have this name.");
+        }
+
+        /// <summary>Why a thing can't have a name, and so no tags either.</summary>
+        internal static string WhyNoName(ModWorldObject o) =>
+            o.IsScenery ? "Move it first." : Overlay.HasRecord(o) ? "Turn Physics off first."
+                : "Move it or repaint it first.";
 
         private static MenuRow DeleteRow(MenuPage page, ModWorldObject o, ModIcon icon = null)
         {

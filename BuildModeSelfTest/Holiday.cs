@@ -143,9 +143,15 @@ namespace BuildModeSelfTest
             var at = pc.GetPlayerTransform().position;
             yield return Wait(1.5f);
             float away = Level(at, floor), then = Vector3.Distance(pc.GetPlayerTransform().position, at), off = Vector3.Distance(couch.GameObject.transform.position, was);
-            Check("build: cancelled onto the builder's own character, the piece is solid in its place and the character has stepped aside",
-                back.Ok && off <= 0.05f && away < 4.5f && then < 0.5f,
-                $"solid {back.Ok}, off {off:F3} m, the character {away:F2} m from there, then {then:F2} m");
+            // The toolkit lifts the character onto the piece, so it may still be coming down during the wait: how far it then
+            // moved is only logged.
+            var self = pc.GetPlayerCharacter();
+            bool standing = !self.IsDead() && self.GetRagdollController().IsActiveRagdoll();
+            float sunk = Deepest(pc, couch.GameObject);
+            Check("build: cancelled onto the builder's own character, the piece is solid in its place and the character stands clear of it",
+                back.Ok && off <= 0.05f && away < 4.5f && standing && sunk <= 0.05f,
+                $"solid {back.Ok}, off {off:F3} m, the character {away:F2} m from there, standing {standing}, {sunk:F3} m deep in the couch");
+            Info($"[build] cancelled onto the builder: the character moved {then:F2} m in the 1.5 s after (the old limit was 0.50 m)");
             BuildMode.CameraOf(p)?.Stop();
 
             // Back where MoveCouch left it, for the parts that follow.
@@ -331,10 +337,12 @@ namespace BuildModeSelfTest
                 present == null ? "not found" : $"off {off:F4} m, fixed {present.IsFixed}, painted '{Painted(present) ?? "-"}'");
             if (present == null) yield break;
 
+            // The count has to find the present while it's there, or 0 afterwards says nothing.
+            int had = ObjectsNear(PresentId, put, 0.3f);
             bool deleted = Overlay.Delete(present);
             yield return Wait(1f);
-            Check("build: a deleted present is gone", deleted && Present() == null && ObjectsNear(PresentId, put, 0.3f) == 0,
-                $"deleted {deleted}, tracked {Present() != null}, {ObjectsNear(PresentId, put, 0.3f)} where it was");
+            Check("build: a deleted present is gone", had == 1 && deleted && Present() == null && ObjectsNear(PresentId, put, 0.3f) == 0,
+                $"{had} counted before, deleted {deleted}, tracked {Present() != null}, {ObjectsNear(PresentId, put, 0.3f)} where it was");
             yield return Reload(reached);
             yield return Wait(3f);
             var change = Overlay.Changes.FirstOrDefault(c => c.Deleted && c.Seasonal);

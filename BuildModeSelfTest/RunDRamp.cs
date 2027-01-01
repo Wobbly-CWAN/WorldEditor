@@ -414,9 +414,13 @@ namespace BuildModeSelfTest
             yield return Frames(5);
         }
 
+        // Frames a second while the last key was held.
+        private static float _rampRate;
+
         private static IEnumerator RampKey(ModPlayer p, float way, float seconds)
         {
             float t0 = Time.realtimeSinceStartup;
+            int f0 = Time.frameCount;
             do
             {
                 // What Q and E are on a keyboard: movement up and down, not a button.
@@ -424,6 +428,7 @@ namespace BuildModeSelfTest
                 yield return null;
             }
             while (Time.realtimeSinceStartup - t0 < seconds);
+            _rampRate = (Time.frameCount - f0) / Mathf.Max(0.001f, Time.realtimeSinceStartup - t0);
             yield return Frames(5);
         }
 
@@ -464,15 +469,18 @@ namespace BuildModeSelfTest
                 float tapUp = tune.Position.y - y;
                 y = tune.Position.y;
                 yield return RampKey(p, 1f, 1f);
-                float holdUp = tune.Position.y - y;
+                float holdUp = tune.Position.y - y, upRate = _rampRate;
                 y = tune.Position.y;
                 yield return RampKey(p, -1f, 0f);
                 float tapDown = tune.Position.y - y;
                 y = tune.Position.y;
                 yield return RampKey(p, -1f, 0.6f);
-                float holdDown = tune.Position.y - y;
-                Check($"ramp, {id}: E and Q lift and lower it, tap and hold", Mathf.Abs(tapUp - 0.02f) < 0.002f && holdUp > 0.4f && Mathf.Abs(tapDown + 0.02f) < 0.002f && holdDown < -0.15f,
-                    $"E tap {tapUp:F3}, held 1 s {holdUp:F3}; Q tap {tapDown:F3}, held 0.6 s {holdDown:F3} m; '{RundTitle(p)}'");
+                float holdDown = tune.Position.y - y, downRate = _rampRate;
+                // The movement goes by the game's clock: under 30 frames a second only that a hold went on is judged.
+                Check($"ramp, {id}: E and Q lift and lower it, tap and hold",
+                    Mathf.Abs(tapUp - 0.02f) < 0.002f && holdUp > (upRate >= 30f ? 0.4f : 0.1f)
+                        && Mathf.Abs(tapDown + 0.02f) < 0.002f && holdDown < (downRate >= 30f ? -0.15f : -0.03f),
+                    $"E tap {tapUp:F3}, held 1 s {holdUp:F3} at {upRate:F0} frames/s; Q tap {tapDown:F3}, held 0.6 s {holdDown:F3} m at {downRate:F0}; '{RundTitle(p)}'");
                 yield return Tap(p, ModFlyButton.Back);
                 yield return Wait(1f);
             }
@@ -510,8 +518,8 @@ namespace BuildModeSelfTest
             q = t.Rotation;
             yield return RampKey(p, 1f, 1f);
             float held = Yawed(q);
-            Check("ramp, turning: Q and E turn it left and right, tap and hold", Mathf.Abs(left + 1f) < 0.02f && Mathf.Abs(right - 1f) < 0.02f && held > 20f,
-                $"Q tap {left:F2}, E tap {right:F2}, E held 1 s {held:F1} degrees");
+            Check("ramp, turning: Q and E turn it left and right, tap and hold", Mathf.Abs(left + 1f) < 0.02f && Mathf.Abs(right - 1f) < 0.02f && held > (_rampRate >= 30f ? 20f : 5f),
+                $"Q tap {left:F2}, E tap {right:F2}, E held 1 s {held:F1} degrees at {_rampRate:F0} frames/s");
             q = t.Rotation;
             yield return Frames(3);
             KitProbe.FlyWheel(p, 1f, false, false);
@@ -644,7 +652,7 @@ namespace BuildModeSelfTest
                 // Through where the pole was: find it by the mesh's own box, the middle of the pad's back.
                 var past = pos + new Vector3(0f, 0f, 3f);
                 yield return StandUp(LocalPc(), RampGround(pos + new Vector3(0f, 0f, -3f)), past);
-                yield return WalkTowards(past, 6f);
+                yield return WalkTowards(past, 6f, gameClock: true);
                 var hips = Hips();
                 Check($"{what}: one walks straight through where it stands", hips.z > pos.z + 1.5f && Mathf.Abs(hips.x - pos.x) < 0.8f, $"hips {hips - pos:F2} from it");
                 var death = Expect(LocalPc());

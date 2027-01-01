@@ -329,11 +329,33 @@ namespace BuildModeSelfTest
             yield return Wait(1f);
         }
 
-        private IEnumerator DoorBackDelete(ModPlayer p, string door, Vector3 aim, Vector3 front, string what)
+        // With `from`, the camera is put there; else it comes down on the side away from `front`, over what's behind.
+        private IEnumerator DoorBackDelete(ModPlayer p, string door, Vector3 aim, Vector3 front, string what, Vector3? from = null)
         {
             var open = new Outcome();
-            yield return RundChange(p, aim, aim + front, aim.y + 6f, what + ", the door", open);
+            if (from == null) yield return RundChange(p, aim, aim + front, aim.y + 6f, what + ", the door", open);
+            else
+            {
+                KitProbe.Window(p)?.Close();
+                yield return Frames(5);
+                yield return RundCamera(p, from.Value, aim, what + ", the door");
+                yield return Wait(0.5f);
+                yield return Tap(p, ModFlyButton.Extra1);
+                yield return RunaWait(() => KitProbe.Window(p) != null, 5f, "the window of " + what + ", the door");
+                yield return Wait(0.5f);
+                open.Ok = KitProbe.Window(p) != null;
+                open.Detail = open.Ok ? KitProbe.Window(p).Title : "no window; " + (NotifyText(LocalPc(), "Upper center") ?? "nothing said");
+                if (!open.Ok) Check($"{what}, the door: X opens its window", false, open.Detail);
+            }
             if (!open.Ok) yield break;
+            string name = Overlay.NameOf(RundLive(door)), title = KitProbe.Window(p)?.Title;
+            if (title != name)
+            {
+                // Delete is never pressed in another thing's window.
+                Check($"{what}: the window is the door's", false, $"'{title}' for '{name}'");
+                KitProbe.Window(p)?.Close();
+                yield break;
+            }
             if (!RundPressRow(p, "Delete", what)) yield break;
             yield return Wait(1f);
             KitProbe.Window(p)?.Close();
@@ -459,7 +481,7 @@ namespace BuildModeSelfTest
                     yield return Until(Shut, 10f, closed);
                 }
                 // Under 10 degrees once is a leaf in passing: judged again after it has had time to rest.
-                if (closed.Ok) yield return Wait(2f);
+                if (closed.Ok) yield return GameWait(2f, 20f);
                 // A door taken away has no leaf to measure, which would read as shut.
                 bool there = RundThing(door) != null;
                 bool rests = there && closed.Ok && Shut();

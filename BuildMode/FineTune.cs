@@ -344,8 +344,8 @@ namespace BuildModeMod
         }
 
         private static float UpDown(State state, ModFlyCamera camera, float step, float aSecond) =>
-            TuneRules.Key(Down(camera, ModFlyButton.FlyUp), ref state.High, step, aSecond, Time.deltaTime)
-            - TuneRules.Key(Down(camera, ModFlyButton.FlyDown), ref state.Low, step, aSecond, Time.deltaTime);
+            TuneRules.Key(Down(camera, ModFlyButton.FlyUp), ref state.High, step, aSecond, Time.deltaTime, Time.unscaledDeltaTime)
+            - TuneRules.Key(Down(camera, ModFlyButton.FlyDown), ref state.Low, step, aSecond, Time.deltaTime, Time.unscaledDeltaTime);
 
         private static float Held(ModFlyCamera camera, ModFlyButton button, float step, float aSecond, float notch) =>
             TuneRules.Amount(camera.Tapped(button), camera.HeldFor(button), camera.Wheeled(button), step, aSecond, notch, Time.deltaTime);

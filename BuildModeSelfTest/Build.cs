@@ -71,6 +71,29 @@ namespace BuildModeSelfTest
             yield return Frames(4);
         }
 
+        /// <summary>
+        /// Looks each frame, 0.7 s unless told longer, whether the line was on screen at all: a message with no end time, as a script's
+        /// status, can take its place at once. Start it in the frame of the press.
+        /// </summary>
+        private static IEnumerator Seeing(string line, Outcome seen, float seconds = 0.7f)
+        {
+            seen.Ok = false;
+            float from = Time.realtimeSinceStartup;
+            for (int frame = 0; frame < 4 || Time.realtimeSinceStartup - from < seconds; frame++)
+            {
+                if (NotifyText(LocalPc(), "Upper center") == line) seen.Ok = true;
+                yield return null;
+            }
+        }
+
+        /// <summary><see cref="Tap"/>, watching for the line from the press on.</summary>
+        private static IEnumerator TapSeeing(ModPlayer p, ModFlyButton button, string line, Outcome seen)
+        {
+            yield return Frames(3);
+            KitProbe.FlyPress(p, button);
+            yield return Seeing(line, seen);
+        }
+
         private static Vector3 CameraAt(ModPlayer p) => BuildMode.CameraOf(p).Aim.origin;
 
         /// <summary>The game's own camera is where the fly camera says, and its focus is off. Ask while it stands still.</summary>
@@ -105,17 +128,25 @@ namespace BuildModeSelfTest
             yield return Turn(p, Yaw(d), Pitch(d));
         }
 
+        /// <summary>Waits so long on the game's clock, which lags on a slow PC; no longer than <paramref name="most"/> real seconds.</summary>
+        private static IEnumerator GameWait(float seconds, float most)
+        {
+            float t0 = Time.time, r0 = Time.realtimeSinceStartup;
+            while (Time.time - t0 < seconds && Time.realtimeSinceStartup - r0 < most) yield return null;
+        }
+
         /// <summary>Feeds movement until the camera is there, or the time is up (a wall may be in the way).</summary>
         private static IEnumerator FlyTo(ModPlayer p, Vector3 target, float limit = 6f,
             [System.Runtime.CompilerServices.CallerMemberName] string who = null, [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
         {
-            float t0 = Time.realtimeSinceStartup;
+            // On the game's clock, which the camera flies by; three times that in real seconds at most.
+            float t0 = Time.time, r0 = Time.realtimeSinceStartup;
             // A long way takes longer than the usual limit at the camera's 5 m/s: the time grows with it, so that only
             // something in the way ends a flight short.
             var first = BuildMode.CameraOf(p);
             float way = first == null ? 0f : Vector3.Distance(first.Aim.origin, target);
             limit = Mathf.Max(limit, way / 5f + 2f);
-            while (BuildMode.CameraOf(p) != null && Time.realtimeSinceStartup - t0 < limit)
+            while (BuildMode.CameraOf(p) != null && Time.time - t0 < limit && Time.realtimeSinceStartup - r0 < limit * 3f)
             {
                 var camera = BuildMode.CameraOf(p);
                 var d = target - camera.Aim.origin;
@@ -592,8 +623,12 @@ namespace BuildModeSelfTest
                     pushed = Mathf.Max(pushed, Vector3.Distance(pc2.GetPlayerTransform().position, hips));
                     yield return null;
                 }
-                Check("build: cancelled onto a player, the couch waits without colliders and doesn't throw them",
-                    pushed < 0.3f && couch.IsHeld && !Solid(couch) && BuildMode.HeldBy(p) == null, $"player 2 moved {pushed:F2} m, held {couch.IsHeld}, solid {Solid(couch)}");
+                // The couch is solid at once and the toolkit moves the player clear of it.
+                float sunk = Deepest(pc2, couch.GameObject);
+                Check("build: cancelled onto a player, the couch is solid at once and they're moved clear of it, not thrown",
+                    !couch.IsHeld && Solid(couch) && BuildMode.HeldBy(p) == null && sunk <= 0.05f && pushed <= 2.5f,
+                    $"held {couch.IsHeld}, solid {Solid(couch)}, player 2 moved {pushed:F2} m, {sunk:F3} m deep in the couch");
+                Info($"[build] cancelled onto a player: they moved {pushed:F2} m (the old limit was 0.30 m)");
                 pc2.GetPlayerCharacter().SetPlayerPositionAndRotation(stand2.Value + Vector3.up * 0.15f, Quaternion.identity, true);
                 var clear = new Outcome();
                 yield return Until(() => !couch.IsHeld && Solid(couch), 1f, clear);

@@ -168,40 +168,23 @@ namespace BuildModeSelfTest
             var stand = PointingStand(a.GameObject);
             if (stand != null) yield return Place(stand.Value, Box(a.GameObject).center);
             Face(0, Box(a.GameObject).center);
+            // "Colour" opens the colour window, which the runb list tests. Here the colour is set before this window is built,
+            // so that 'Original look' has something to clear.
+            Overlay.SetColour(a, 1, "red");
+            yield return Wait(1f);
             FurnitureWindow.Open(p, a);
             yield return Wait(1f);
             if (KitProbe.Window(p) == null) { Check("looks: the window opens", false); yield break; }
-            KitProbe.Focus(p, "Colour");
-            yield return Wait(0.3f);
-            KitProbe.Move(p, "Colour", 1);
-            yield return Wait(0.8f);
-            var row = Row(p, "Colour");
-            Check("looks: one step right from Original is White on the row, the piece and in the file, and the cursor stays",
-                row != null && row.Value == "White" && row.Focused && Is(a, "white") && Coloured("white").Length == 1,
-                $"painted '{Painted(a) ?? "-"}'; {Rows(p)}; focused {row?.Focused}");
-            KitProbe.Move(p, "Colour", -1);
-            yield return Wait(0.5f);
-            KitProbe.Move(p, "Colour", -1);
-            yield return Wait(0.8f);
-            Check("looks: two steps left wrap round to Pink", Row(p, "Colour")?.Value == "Pink" && Is(a, "pink"), Rows(p));
-            KitProbe.Press(p, "Colour");
-            yield return Wait(0.8f);
-            int depth = KitProbe.Depth(p);
-            yield return Shot("colour-list");
-            bool picked = KitProbe.Press(p, "Red");
-            yield return Wait(0.8f);
-            Check("looks: a press opens the list of colours, and picking Red sets it and goes back",
-                depth == 2 && picked && KitProbe.Depth(p) == 1 && Is(a, "red") && Row(p, "Colour")?.Value == "Red",
-                $"depth {depth} then {KitProbe.Depth(p)}, picked {picked}; {Rows(p)}");
             Check("looks: the window's labels fit", Fit(KitProbe.Rows(p)), Fits(KitProbe.Rows(p)));
             yield return Shot("window-colour");
             KitProbe.Focus(p, "Original look");
             yield return Wait(0.3f);
-            KitProbe.Press(p, "Original look");
+            bool painted = Is(a, "red"), pressed = KitProbe.Press(p, "Original look");
             yield return Wait(0.8f);
-            row = Row(p, "Original look");
+            var row = Row(p, "Original look");
             Check("looks: 'Original look' clears the colour; the row is greyed and keeps the cursor",
-                Painted(a) == null && row != null && !row.Enabled && row.Focused, $"painted '{Painted(a) ?? "-"}', enabled {row?.Enabled}, focused {row?.Focused}");
+                painted && pressed && Painted(a) == null && row != null && !row.Enabled && row.Focused,
+                $"red before {painted}, pressed {pressed}, painted '{Painted(a) ?? "-"}', enabled {row?.Enabled}, focused {row?.Focused}");
             KitProbe.Press(p, "Original look");
             yield return Wait(0.8f);
             Check("looks: a second press does nothing", a.IsValid && KitProbe.Window(p) != null, $"couch there {a.IsValid}; {Rows(p)}");
@@ -212,17 +195,17 @@ namespace BuildModeSelfTest
 
             a = Couch();
             if (a == null) { Check("looks: the couch is there for the cycling", false); yield break; }
-            FurnitureWindow.Open(p, a);
-            yield return Wait(1f);
-            for (int i = 0; i < 13; i++)
+            // Every named colour, then its own: 13 looks, each a texture of its own until it's let go.
+            int set = 0;
+            foreach (var id in Overlay.ColourIds.Concat(new string[] { null }).ToList())
             {
-                KitProbe.Move(p, "Colour", 1);
+                if (Overlay.SetColour(a, 1, id)) set++;
                 yield return Wait(0.3f);
             }
-            KitProbe.Window(p)?.Close();
             yield return Wait(12f);
             int used = new[] { Couch(), Couch2(), Lamp() }.Select(Painted).Where(n => n != null).Distinct().Count();
-            Check("looks: after going through every colour only the textures in use are left", Textures() <= used, $"{Textures()} texture(s), {used} look(s) in use");
+            Check("looks: after going through every colour only the textures in use are left", set == Overlay.ColourIds.Count + 1 && Textures() <= used,
+                $"{set} of {Overlay.ColourIds.Count + 1} set, {Textures()} texture(s), {used} look(s) in use");
         }
 
         private IEnumerator LooksCleanUp()

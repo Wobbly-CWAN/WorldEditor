@@ -285,7 +285,9 @@ namespace BuildModeSelfTest
             yield return Wait(0.8f);
             got = PfSince(sounds);
             int most = (int)(held / PaintRules.ConfirmGap) + 1;
-            Check("paint 7: a sweep over ten tiles dings a few times, not once a tile", PfPainted(colour) == PfWalls && got[0] >= 2 && got[0] <= most && got[0] < PfWalls && got[2] == 0,
+            Check("paint 7: a sweep over ten tiles dings a few times, not once a tile", PfPainted(colour) == PfWalls && got[0] >= 2 && got[0] <= most
+                    // Tiles that come slower than the gap may each ding.
+                    && (got[0] < PfWalls || held >= PfWalls * PaintRules.ConfirmGap) && got[2] == 0,
                 $"{PfSaid(got)} in {held:F2} s (at most {most}), {PfPainted(colour)} painted");
 
             // Take off, undo, redo.

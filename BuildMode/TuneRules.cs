@@ -25,9 +25,10 @@ namespace BuildModeMod
 
         /// <summary>
         /// What Q or E, LT or RT asks for in this frame: a step when let go soon, a little each frame while held.
-        /// <paramref name="held"/> is for how long it has been down; below zero it has to be seen up first.
+        /// <paramref name="held"/> is for how long it has been down; below zero it has to be seen up first. <paramref name="real"/> is
+        /// the frame in real seconds: on a slow PC the game's clock lags, and a hold would pass for a tap.
         /// </summary>
-        internal static float Key(bool down, ref float held, float step, float aSecond, float seconds)
+        internal static float Key(bool down, ref float held, float step, float aSecond, float seconds, float real)
         {
             if (held < 0f)
             {
@@ -36,7 +37,7 @@ namespace BuildModeMod
             }
             if (down)
             {
-                held += seconds;
+                held += real;
                 return held > HoldAfter ? aSecond * seconds : 0f;
             }
             float tap = held > 0f && held <= HoldAfter ? step : 0f;

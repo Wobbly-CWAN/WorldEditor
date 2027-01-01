@@ -52,6 +52,9 @@ namespace BuildModeSelfTest
 
         /// <summary>Version 0.2.0 (RunDStorey.cs): no upper wall shows under its floor.</summary>
         internal const string Storey = "s:storey";
+
+        /// <summary>Version 0.4.0 (RunDStack.cs): walls on walls. Only when named.</summary>
+        internal const string Stack = "s:stack";
         /// <summary>Version 0.3.0 (RunDPaint.cs): Paint Mode.</summary>
         internal const string Paint = "s:paint";
 
@@ -63,6 +66,9 @@ namespace BuildModeSelfTest
 
         /// <summary>A painted house and four full HD pictures of it for the release (RunDShowcase.cs): only when named.</summary>
         internal const string Showcase = "s:showcase";
+
+        /// <summary>The website's pictures of a house being built (RunDPoster.cs): only when named.</summary>
+        internal const string Poster = "s:poster";
 
         /// <summary>Which of the game's objects work when placed (RunDSurvey.cs): only when named.</summary>
         internal const string Survey = "s:survey";
@@ -86,7 +92,7 @@ namespace BuildModeSelfTest
 
         /// <summary>The words that name nothing: a typing mistake would else leave its part out without a sound.</summary>
         internal static string[] Unknown(IEnumerable<string> words) =>
-            words.Where(w => w.Length > 0 && w != "rund" && w != ModsWord + "both" && w != ModsWord + "build" && w != ShortB && w != Mark && w != Pose && w != Lamps && w != Win && w != Walls && w != Doors && w != Hung && w != DoorsFix && w != HungFix && w != BtnProbe && w != WinLeft && w != Roofs && w != RoofsFirst && w != RoofsRest && w != RoofsHigh && w != RoofPress && w != Buttons && w != Buttons2 && w != ButtonsFix && w != ButtonsFix2 && w != ButtonsFix3 && w != ButtonsFix4 && w != Keys && w != Ramp && w != RampRest && w != Near && w != NearCost && w != CopyAgain && w != Link && w != Grass && w != Storey && w != Paint && w != PaintCost && w != LinkCost && w != PaintOutside && w != Showcase && w != Survey && !Parts.Contains(w) && Number(w) == null).ToArray();
+            words.Where(w => w.Length > 0 && w != "rund" && w != ModsWord + "both" && w != ModsWord + "build" && w != ShortB && w != Naming && w != Markers && w != Looks && w != Kill && w != Lights && w != Scripting && w != ScriptPack && w != ScriptFail && w != Press && w != Ball && w != Tags && w != TestMaps && w != TestRoleplay && w != FarSites && w != Race && w != RaceLap && w != Mark && w != Pose && w != Lamps && w != Win && w != Walls && w != Doors && w != Hung && w != DoorsFix && w != HungFix && w != BtnProbe && w != WinLeft && w != Roofs && w != RoofsFirst && w != RoofsRest && w != RoofsHigh && w != RoofPress && w != Buttons && w != Buttons2 && w != ButtonsFix && w != ButtonsFix2 && w != ButtonsFix3 && w != ButtonsFix4 && w != Keys && w != Ramp && w != RampRest && w != Near && w != NearCost && w != CopyAgain && w != Link && w != Grass && w != Storey && w != Stack && w != Paint && w != PaintCost && w != LinkCost && w != PaintOutside && w != Showcase && w != Poster && w != Survey && !Parts.Contains(w) && Number(w) == null).ToArray();
 
         /// <summary>The sections after the start (0, which always runs): the named ones, else all.</summary>
         internal static int[] Asked(IEnumerable<string> words)
@@ -95,7 +101,7 @@ namespace BuildModeSelfTest
             return (named.Length == 0 && !words.Any(Lettered) ? Enumerable.Range(1, Names.Length - 1) : named).Where(n => n > 0).ToArray();
         }
 
-        private static bool Lettered(string word) => word == ShortB || word == Mark || word == Pose || word == Lamps || word == Win || word == Walls || word == Doors || word == Hung || word == DoorsFix || word == HungFix || word == BtnProbe || word == WinLeft || word == Roofs || word == RoofsFirst || word == RoofsRest || word == RoofsHigh || word == RoofPress || word == Buttons || word == Buttons2 || word == ButtonsFix || word == ButtonsFix2 || word == ButtonsFix3 || word == ButtonsFix4 || word == Keys || word == Ramp || word == RampRest || word == Near || word == NearCost || word == CopyAgain || word == Link || word == Grass || word == Storey || word == Paint || Parts.Contains(word) || word == PaintCost || word == LinkCost || word == PaintOutside || word == Showcase || word == Survey;
+        private static bool Lettered(string word) => word == ShortB || word == Naming || word == Markers || word == Looks || word == Kill || word == Lights || word == Scripting || word == ScriptPack || word == ScriptFail || word == Press || word == Ball || word == Tags || word == TestMaps || word == TestRoleplay || word == FarSites || word == Race || word == RaceLap || word == Mark || word == Pose || word == Lamps || word == Win || word == Walls || word == Doors || word == Hung || word == DoorsFix || word == HungFix || word == BtnProbe || word == WinLeft || word == Roofs || word == RoofsFirst || word == RoofsRest || word == RoofsHigh || word == RoofPress || word == Buttons || word == Buttons2 || word == ButtonsFix || word == ButtonsFix2 || word == ButtonsFix3 || word == ButtonsFix4 || word == Keys || word == Ramp || word == RampRest || word == Near || word == NearCost || word == CopyAgain || word == Link || word == Grass || word == Storey || word == Stack || word == Paint || Parts.Contains(word) || word == PaintCost || word == LinkCost || word == PaintOutside || word == Showcase || word == Poster || word == Survey;
 
         /// <summary>The short section 7 is asked for, and the whole one isn't (it has the same parts).</summary>
         internal static bool RunsShortB(IEnumerable<string> words) => words.Contains(ShortB) && !Asked(words).Contains(7);
@@ -187,12 +193,78 @@ namespace BuildModeSelfTest
         internal static bool OnlyLinkCost(IEnumerable<string> words) => words.Contains(LinkCost) && !words.Contains(Link);
         internal static bool RunsGrass(IEnumerable<string> words) => words.Contains(Grass);
         internal static bool RunsStorey(IEnumerable<string> words) => words.Contains(Storey);
+        internal static bool RunsStack(IEnumerable<string> words) => words.Contains(Stack);
         internal static bool RunsPaint(IEnumerable<string> words) => words.Contains(Paint);
         internal static bool OnlyPaintCost(IEnumerable<string> words) => words.Contains(PaintCost) && !words.Contains(Paint);
         internal static bool OnlyPaintOutside(IEnumerable<string> words) => words.Contains(PaintOutside) && !words.Contains(Paint);
         internal static bool RunsShowcase(IEnumerable<string> words) => words.Contains(Showcase);
+        internal static bool RunsPoster(IEnumerable<string> words) => words.Contains(Poster);
         internal static bool RunsSurvey(IEnumerable<string> words) => words.Contains(Survey);
         internal static bool RunsRampRest(IEnumerable<string> words) => words.Contains(RampRest);
+
+        /// <summary>Version 0.4.0 (RunDName.cs): a placed thing's name. Only when named.</summary>
+        internal const string Naming = "s:name";
+        internal static bool RunsNaming(IEnumerable<string> words) => words.Contains(Naming);
+
+        /// <summary>Version 0.4.0 (RunDMarker.cs): markers and start places, and map editing around them. Only when named.</summary>
+        internal const string Markers = "s:marker";
+        internal static bool RunsMarkers(IEnumerable<string> words) => words.Contains(Markers);
+
+        /// <summary>Version 0.4.0 (RunDLook.cs): what's seen of a marker, its foam blocks, its height and the course lines. Only
+        /// when named.</summary>
+        internal const string Looks = "s:look";
+        internal static bool RunsLooks(IEnumerable<string> words) => words.Contains(Looks);
+
+        /// <summary>Version 0.4.0 (RunDKill.cs): kill zones and checkpoints. Only when named.</summary>
+        internal const string Kill = "s:kill";
+        internal static bool RunsKill(IEnumerable<string> words) => words.Contains(Kill);
+
+        /// <summary>Version 0.4.0 (RunDLight.cs): a ceiling lamp's own light colour and brightness. Only when named.</summary>
+        internal const string Lights = "s:light";
+        internal static bool RunsLights(IEnumerable<string> words) => words.Contains(Lights);
+
+        /// <summary>Version 0.4.0 (RunDScripted.cs): what a script sets on lamps and a gate. Only when named.</summary>
+        internal const string Scripting = "s:scripted";
+        internal static bool RunsScripting(IEnumerable<string> words) => words.Contains(Scripting);
+
+        /// <summary>Version 0.4.0 (RunDScript.cs): a Lua pack with WobblyScript in the plugins. Only when named.</summary>
+        internal const string ScriptPack = "s:script";
+        internal static bool RunsScriptPack(IEnumerable<string> words) => words.Contains(ScriptPack);
+
+        /// <summary>Version 0.4.0 (RunDScriptFail.cs): Lua packs that fail, and map editing beside them. Only when named.</summary>
+        internal const string ScriptFail = "s:scriptfail";
+        internal static bool RunsScriptFail(IEnumerable<string> words) => words.Contains(ScriptFail);
+
+        /// <summary>Version 0.4.0 (RunDHear.cs): the game's buttons stood on, and what a Lua pack hears. Only when named.</summary>
+        internal const string Press = "s:press";
+        internal static bool RunsPress(IEnumerable<string> words) => words.Contains(Press);
+
+        /// <summary>Version 0.4.0 (RunDBall.cs): a football and the markers, and a Lua pack. Only when named.</summary>
+        internal const string Ball = "s:ball";
+        internal static bool RunsBall(IEnumerable<string> words) => words.Contains(Ball);
+
+        /// <summary>Version 0.4.0 (RunDTags.cs): tags and values set in the For scripts page, and a Lua pack reads them. Only when named.</summary>
+        internal const string Tags = "s:tags";
+        internal static bool RunsTags(IEnumerable<string> words) => words.Contains(Tags);
+
+        /// <summary>The three test maps (RunDTestMaps.cs), from the folder in [SelfTest] TestMaps. Only when named.</summary>
+        internal const string TestMaps = "s:testmaps";
+        internal static bool RunsTestMaps(IEnumerable<string> words) => words.Contains(TestMaps);
+
+        /// <summary>Only the roleplaying map of s:testmaps, with the yard probe before it. Only when named.</summary>
+        internal const string TestRoleplay = "s:testroleplay";
+        internal static bool RunsTestRoleplay(IEnumerable<string> words) => words.Contains(TestRoleplay);
+
+        /// <summary>The ground of the sites H, P and Q of s:far, on one PC (RunDFarSites.cs). Only when named.</summary>
+        internal const string FarSites = "s:farsites";
+        internal static bool RunsFarSites(IEnumerable<string> words) => words.Contains(FarSites);
+
+        /// <summary>The race track's test map (RunDRace.cs), with its line, from the folder in [SelfTest] TestMaps. Only when named.</summary>
+        internal const string Race = "s:race";
+        internal static bool RunsRace(IEnumerable<string> words) => words.Contains(Race) || words.Contains(RaceLap);
+
+        /// <summary>Of s:race only the map and one lap with its driver, to checkpoint 1 again.</summary>
+        internal const string RaceLap = "s:racelap";
 
         /// <summary>The keys: when named, or when no section is named at all.</summary>
         internal static bool RunsKeys(IEnumerable<string> words) =>

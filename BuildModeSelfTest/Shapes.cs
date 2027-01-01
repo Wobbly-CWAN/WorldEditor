@@ -389,11 +389,12 @@ namespace BuildModeSelfTest
             yield return BuildFrom(stand, begun);
             if (!begun.Ok) yield break;
             yield return TakeNew(p, HouseName, got);
-            yield return PutNew(p, target);
+            var seen = new Outcome();
+            yield return PutRefused(p, target, BuildMode.BlockedLine, seen);
             float moved = Vector3.Distance(chair.GameObject.transform.position, rest);
             Check("house: with a chair where a wall goes it isn't put down, says why, and the chair stays",
-                BuildMode.HeldBy(p) != null && NotifyText(LocalPc(), "Upper center") == BuildMode.BlockedLine && moved < 0.05f && Overlay.ShapeCount == 10,
-                $"held {Named(BuildMode.HeldBy(p))}, shows '{NotifyText(LocalPc(), "Upper center")}', chair moved {moved:F3} m, {ShapeState()}");
+                BuildMode.HeldBy(p) != null && seen.Ok && moved < 0.05f && Overlay.ShapeCount == 10,
+                $"held {Named(BuildMode.HeldBy(p))}, line seen {seen.Ok}, then '{NotifyText(LocalPc(), "Upper center")}', chair moved {moved:F3} m, {ShapeState()}");
             yield return Tap(p, ModFlyButton.Back);
             yield return Wait(1f);
             var record = NewRecords().FirstOrDefault(c => c.Name == NameNow("Chair 1"));
@@ -484,10 +485,11 @@ namespace BuildModeSelfTest
             var records = ShapeRecs();
             var mine = records.FirstOrDefault(r => r.Id == RecordIdOf(wall));
             Check("house: one wall takes a colour, the others keep theirs, and the record has it",
-                set && MeshName(wall).EndsWith("|red", StringComparison.Ordinal) && others.All(x => x.Key.IsValid && MeshName(x.Key) == x.Value)
+                set && MeshName(wall).EndsWith("|red|", StringComparison.Ordinal) && others.All(x => x.Key.IsValid && MeshName(x.Key) == x.Value)
                     && mine != null && mine.Colour == "red" && records.Count(r => r.Key == "wall.door" && r.Colour == "red") == 1
                     && records.Count(r => r.Colour == "yellow") == 7,
-                $"set {set}, '{MeshName(wall)}', record {mine?.Colour}, {records.Count(r => r.Colour == "yellow")} yellow");
+                $"set {set}, '{MeshName(wall)}', record {mine?.Colour}, {records.Count(r => r.Colour == "yellow")} yellow, "
+                    + $"{others.Count(x => !x.Key.IsValid || MeshName(x.Key) != x.Value)} of {others.Count} other part(s) changed");
             KitProbe.Window(p)?.Close();
             yield return Wait(0.5f);
         }
@@ -641,11 +643,12 @@ namespace BuildModeSelfTest
             yield return TakeNew(p, HouseName, got);
             var held = BuildMode.HeldBy(p);
             if (held == null) { Check("house: a house is carried when the guest joins", false, ShapeState()); yield break; }
-            yield return Guest(p, gone);
+            var told = new Outcome();
+            yield return Guest(p, gone, told);
             Check("house: a guest joins while it is carried: it is taken away, nothing is recorded, and the player is told why",
                 gone.Ok && BuildMode.HeldBy(p) == null && !held.IsValid && Overlay.ShapeCount == 20 && ShapeRecs().Count == 20 && ShapeObjects() == 20
-                    && NotifyText(LocalPc(), "Upper center") == OfflineLine,
-                $"left {gone.Ok}, valid {held.IsValid}, shows '{NotifyText(LocalPc(), "Upper center")}', {ShapeState()}");
+                    && told.Ok,
+                $"left {gone.Ok}, valid {held.IsValid}, line seen {told.Ok}, then '{NotifyText(LocalPc(), "Upper center")}', {ShapeState()}");
             Hook("PretendGuest").SetValue(null, false);
             yield return Wait(1f);
             yield return DropJoinedPlayers();

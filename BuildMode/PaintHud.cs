@@ -462,7 +462,7 @@ namespace BuildModeMod
 
         // The canvas the toolkit's hints are on, one per player's view.
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private static RectTransform Parent(ModPlayer player)
+        internal static RectTransform Parent(ModPlayer player)
         {
             var controller = player.GameController as PlayerController;
             if (!controller) return null;
@@ -559,6 +559,31 @@ namespace BuildModeMod
             var image = Picture(parent, name, sliced, colour);
             if (sliced) image.type = Image.Type.Sliced;
             return image;
+        }
+
+        /// <summary>A short line in the middle of its place, in the game's font with a dark outline.</summary>
+        internal static TextMeshProUGUI Name(RectTransform parent, string name)
+        {
+            var text = Text(parent, name, TextAlignmentOptions.Center, false);
+            var font = Font();
+            text.font = font;
+            text.fontSize = 20f;
+            text.color = Color.white;
+            if (font && font.material)
+            {
+                try
+                {
+                    if (!_outline || _outlineOf != font)
+                    {
+                        if (_outline) UnityEngine.Object.Destroy(_outline);
+                        _outline = Outlined(font);
+                        _outlineOf = font;
+                    }
+                    text.fontSharedMaterial = _outline;
+                }
+                catch (Exception e) { Plugin.L.LogWarning("A name's outline failed: " + e.Message); }
+            }
+            return text;
         }
 
         private static TextMeshProUGUI Text(RectTransform parent, string name, TextAlignmentOptions align, bool wrap)

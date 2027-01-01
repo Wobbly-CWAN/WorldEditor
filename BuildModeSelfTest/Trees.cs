@@ -562,11 +562,11 @@ namespace BuildModeSelfTest
                 if (!begun.Ok) yield break;
                 yield return LookAt(p, Box(tree.GameObject).center);
                 yield return Wait(0.5f);
-                yield return Tap(p, ModFlyButton.Use);
-                yield return Wait(0.7f);
+                var seen = new Outcome();
+                yield return TapSeeing(p, ModFlyButton.Use, why, seen);
                 Check($"tree: when {what}, Use says it can't be moved",
-                    NotifyText(LocalPc(), "Upper center") == why && BuildMode.HeldBy(p) == null,
-                    $"shows '{NotifyText(LocalPc(), "Upper center")}', held {Named(BuildMode.HeldBy(p))}");
+                    seen.Ok && BuildMode.HeldBy(p) == null,
+                    $"line seen {seen.Ok}, then '{NotifyText(LocalPc(), "Upper center")}', held {Named(BuildMode.HeldBy(p))}");
                 BuildMode.CameraOf(p)?.Stop();
             }
         }

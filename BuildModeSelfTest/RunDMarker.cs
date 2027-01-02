@@ -127,10 +127,21 @@ namespace BuildModeSelfTest
             yield return Wait(0.6f);
             var pointed = MkPointed(p);
             var live = RundLive(id);
-            SkSays($"{what}: the marker is what's pointed at", live != null && pointed == live ? null : $"pointed at {Named(pointed)}");
+            SkSays($"{what}: the marker is what's pointed at", live != null && pointed == live ? null : $"pointed at {Named(pointed)}; {MkRays(p)}");
             yield return Tap(p, ModFlyButton.Extra1);
             yield return Wait(1f);
             Check($"{what}: X opens its window", KitProbe.Window(p) != null, RundTitle(p));
+        }
+
+        // How far each of the hand's rays gets along the camera's aim.
+        private static string MkRays(ModPlayer p)
+        {
+            if (!(BuildMode.CameraOf(p) is ModFlyCamera camera)) return "no camera";
+            var ray = camera.Aim;
+            string bar = Overlay.MarkerBar(ray, MarkerHand.PickReach, out float barAt) != null ? $"{barAt:F2} m" : "none";
+            string box = Overlay.MarkerBox(ray, MarkerHand.PickReach, out float boxAt) != null ? $"{boxAt:F2} m" : "none";
+            string ground = ModWorldObjects.Surface(ray, MarkerHand.PickReach, out var point, out _) ? $"{Vector3.Distance(ray.origin, point):F2} m" : "none";
+            return $"bar {bar}, box {box}, surface {ground}";
         }
 
         private IEnumerator MkClose(ModPlayer p)

@@ -2,7 +2,7 @@
   <PropertyGroup>
     <AssemblyName>BuildMode</AssemblyName>
     <RootNamespace>BuildModeMod</RootNamespace>
-    <Version>0.4.0</Version>
+    <Version>0.5.0</Version>
     <BepInExPluginGuid>cwan.buildmode</BepInExPluginGuid>
     <BepInExPluginName>Build Mode</BepInExPluginName>
     <ToolkitVersion>0.7.2</ToolkitVersion>

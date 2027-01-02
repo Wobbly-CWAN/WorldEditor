@@ -13,9 +13,9 @@ namespace BuildModeTests
         [Fact]
         public void A_box_has_a_frame_on_the_ground_where_the_others_have_a_ring()
         {
-            Assert.Equal(new[] { "Nothing", "Frame", "Beam" }, MarkerHand.LookTexts(true));
-            Assert.Equal(new[] { "Nothing", "Ring", "Beam" }, MarkerHand.LookTexts(false));
-            Assert.Equal(new[] { "hidden", "ring", "beam" }, MarkerHand.Looks);
+            Assert.Equal(new[] { "Nothing", "Frame", "Beam", "Column", "Race ring" }, MarkerHand.LookTexts(true));
+            Assert.Equal(new[] { "Nothing", "Ring", "Beam", "Column", "Race ring" }, MarkerHand.LookTexts(false));
+            Assert.Equal(new[] { ("hidden", null), ("ring", null), ("beam", null), ("beam", "green"), ("ring", "ring") }, MarkerHand.Looks);
         }
 
         [Fact]
@@ -51,6 +51,7 @@ namespace BuildModeTests
         {
             var all = MarkerHand.DoesOffered(true).Select(MarkerHand.DoesText)
                 .Concat(MarkerHand.LookTexts(true)).Concat(MarkerHand.LookTexts(false)).Concat(MarkerHand.ColourTexts())
+                .Concat(MarkerHand.ColourTexts(MarkerHand.ColumnChoice)).Concat(MarkerHand.ColourTexts(MarkerHand.RaceRingChoice))
                 .Concat(ScriptText.Kinds).Concat(ScriptText.YesNo);
             foreach (var text in all) Assert.True(RowText.Width(text, 28f) <= 140f, text);
             Assert.True(RowText.Width(MarkerRows("HeightLabel"), 28f) <= 60f);
@@ -75,6 +76,7 @@ namespace BuildModeTests
             var lines = new[] { MarkerHand.DoesHelp(MarkerSpec.None), MarkerHand.DoesHelp(MarkerSpec.Switch),
                 MarkerHand.LookHelp(MarkerSpec.Hidden, true), MarkerHand.LookHelp(MarkerSpec.Ring, true),
                 MarkerHand.LookHelp(MarkerSpec.Ring, false), MarkerHand.LookHelp(MarkerSpec.Beam, false),
+                MarkerHand.GameHelp(MarkerHand.ColumnChoice), MarkerHand.GameHelp(MarkerHand.RaceRingChoice),
                 MarkerRows("HeightHelp"), ScriptText.StartHelp, ScriptText.UsedElsewhere, ScriptText.TooManyValues,
                 ScriptText.NewerLine, ScriptText.Have(0), ScriptText.Have(999) };
             foreach (var line in lines) Assert.True(RowText.Width(line, 26f) <= RowText.HelpRoom, line);
@@ -92,7 +94,11 @@ namespace BuildModeTests
         [InlineData("MarkerSpec.Choose(r, offered[i])")]   // a kill zone counts who rides, too
         [InlineData("Checkpoints.WhyNoPlace(rec)")]
         [InlineData("!can || look == MarkerSpec.Hidden")]   // no colour for nothing
-        [InlineData("if (look != MarkerSpec.Hidden) page.AddNote(MarkerHand.LookNote);")]
+        [InlineData("foreach (var line in MarkerHand.LookNotes(rec, SharedLook.Why(rec.Id), ModRaceMarkers.Most)) page.AddNote(line);")]
+        [InlineData("i => Change(\"changed\", r => MarkerHand.SetLookChoice(r, i)), !can);")]
+        [InlineData("i => Change(\"changed\", r => MarkerHand.SetColour(r, colours[i])),")]
+        [InlineData("|| choice == MarkerHand.RaceRingChoice")]
+        [InlineData("if (MarkerHand.GameHelp(choice) is string help) shape.Help = help;")]
         [InlineData("BuildMode.Say(player, Overlay.SetSides(o, player, on));")]
         [InlineData("if (Overlay.HasSides(rec)) page.AddNote(MarkerHand.SidesNote);")]
         [InlineData("var now = Overlay.SetHeight(o, player, value);")]
@@ -105,8 +111,8 @@ namespace BuildModeTests
         [InlineData("row.Help = MarkerHand.DoesHelp(does);")]
         [InlineData("shape.Help = MarkerHand.LookHelp(look, rec.Key == Shapes.MarkerBox);")]
         [InlineData("BuildMenu.TabIcon(\"height\")")]
-        [InlineData("BuildMenu.TabIcon(\"look_beam\")")]
-        [InlineData("BuildMenu.TabIcon(\"colour_pick\")")]
+        [InlineData("BuildMenu.TabIcon(MarkerHand.LookIcon(choice))")]
+        [InlineData("BuildMenu.TabIcon(MarkerHand.ColourIcon(MarkerHand.ColourOf(rec)))")]
         [InlineData("BuildMenu.TabIcon(\"foam_blocks\")")]
         public void The_rows_do_it(string code) => Assert.Contains(code, Source());
 
@@ -118,6 +124,10 @@ namespace BuildModeTests
         [InlineData("height")]
         [InlineData("look_ring")]
         [InlineData("look_beam")]
+        [InlineData("look_none")]
+        [InlineData("look_column")]
+        [InlineData("look_race_ring")]
+        [InlineData("look_finish")]
         [InlineData("foam_blocks")]
         [InlineData("kill_zone")]
         [InlineData("checkpoint")]

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 (2027-01-02)
+
+Needs ModdingToolkit 0.7.2 and Map Overlay 0.5.0.
+
+- Added: two more looks for a marker in play. Column is the game's column of light, in green, yellow, red or chequered. Race ring is the game's green ring. Everybody sees them, vanilla players too.
+- Their size is fixed, and only the marker's own area counts. The Change window says so when the two don't fit.
+- A world with them opens in 0.4.0, which shows a beam or a ring on the host's PC instead.
+
 ## 0.4.0 (2027-01-01)
 
 Needs ModdingToolkit 0.7.2 and Map Overlay 0.4.0.
@@ -8,14 +16,14 @@ Needs ModdingToolkit 0.7.2 and Map Overlay 0.4.0.
 - A marker can count loose things such as a ball: tick Things in its Change window, and narrow it with Which things and Also while carried.
 - Markers with the same name can be numbered. A copy of a numbered one gets the next number, and lines show the order of ring markers and checkpoints.
 - Added: a marker can be seen while playing, as a ring or a beam of light 60 m high, in eight colours. Only the host's PC shows it. A ring marker shows as a ring unless you choose otherwise.
-- Added: Foam blocks for friends, a box to tick in a marker's Change window. It puts a foam block on each side of the marker, which everybody sees.
+- Added: a box to tick in a marker's Change window for foam blocks. It puts a foam block on each side of the marker, which everybody sees.
 - Added: markers and start places go up to 300 m, by the Up slider (height above the ground) in the Change window or with the wheel, whose steps grow with the height. One that is far off can be changed, copied and deleted by looking at it.
 - A marker's size can be set in its Change window, from 0.5 to 100 m (a ring from 2 to 60 m, a round one's width from 1 m).
 - The spawn point, the start place and the markers are in a group of their own, Special.
 - While a script has changed a door or a lamp, Build Mode tells you that they look the way you built them until you leave.
-- Friends without mods don't see walls, floors, roofs and ramps you build, but they can bump into them. Things that are for looks only mostly show on the host's PC alone.
-- Friends without mods now see the game's ten House walls you place, and a number of other things of the game that stay where they are.
-- Added: the arcade's nine foam blocks, under Toys & beach. Friends without mods see them.
+- Vanilla players don't see walls, floors, roofs and ramps you build, but they can bump into them. Things that are for looks only mostly show on the host's PC alone.
+- Vanilla players now see the game's ten House walls you place, and a number of other things of the game that stay where they are.
+- Added: the arcade's nine foam blocks, under Toys & beach. Vanilla players see them.
 - Added: a For scripts row in the Change window. Give things tags such as checkpoint, so that script packs can find them. Markers and start places offer checkpoint, start and change without typing. A copy of a marker keeps its tags.
 - Added: values in For scripts, such as laps 3 or circuit Yes, for script packs to read. Make your own, or pick circuit, laps and vehicle on markers and start places. A copy of a marker keeps its values. For a race, set them on the start place with number 1.
 - Added: a Name row in the Change window, up to 40 characters. The list of changes shows it.
@@ -23,7 +31,7 @@ Needs ModdingToolkit 0.7.2 and Map Overlay 0.4.0.
 - A copied lamp keeps its light colour and brightness.
 - Added: walls, windows and doorways go on top of walls, with or without a floor between. Roofs, lamps and Paint Mode's room step go by the full height.
 - Fixed: on a slow PC, holding Q or E (LT or RT) counted as a tap and moved one small step.
-- Added: a marker can be a kill zone or a checkpoint, without a script. Whoever gets into a kill zone goes back to their last checkpoint, or the nearest spawn point. It works for friends without mods too.
+- Added: a marker can be a kill zone or a checkpoint, without a script. Whoever gets into a kill zone goes back to their last checkpoint, or the nearest spawn point. It works for vanilla players too.
 - You can now walk through the doorway of Yellow Outline Wall with Door.
 - Worlds saved by 0.1.0, 0.2.0 and 0.3.0 load as before.
 

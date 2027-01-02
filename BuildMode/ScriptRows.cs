@@ -90,7 +90,7 @@ namespace BuildModeMod
                         else Texts(sub, o, name);
                     });
                     row.Value = !(value is string text) ? ScriptText.NotSetShown
-                        : RowText.Cut(vehicle ? VehicleName(text) : text, RowText.ValueSize, RowText.ValueRoom(name));
+                        : RowText.Cut(vehicle ? DrivenVehicles.NameOf(text) : text, RowText.ValueSize, RowText.ValueRoom(name));
                 }
                 row.Enabled = Overlay.CanSetValues(o);
                 if (marker?.Key == Shapes.MarkerStart && ThingValues.ForMarkers.Any(v => v.Name == name)) row.Help = ScriptText.StartHelp;
@@ -154,8 +154,6 @@ namespace BuildModeMod
             another.Enabled = can;
         }
 
-        private static string VehicleName(string id) => Catalogue.Find(MapOverlay.Kinds.KeyOf(id))?.Name ?? id;
-
         // A list with the kit's own search, by name; what's kept is the kind's id, which player:drive takes.
         private static void Vehicles(MenuPage page, ModWorldObject o)
         {
@@ -163,10 +161,7 @@ namespace BuildModeMod
             var player = page.Player;
             var window = page.Window;
             string now = Value(o, ThingValues.Vehicle) as string;
-            var items = Catalogue.All.SelectMany(p => p.Items)
-                .Where(i => i.Kind == 'V' && !i.Looks && i.InMenu && !ThingValues.NotDriven.Contains(i.Key))
-                .OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(i => (Id: MapOverlay.Kinds.IdOf(i.Key), i.Name))
+            var items = DrivenVehicles.All()
                 .Prepend((Id: (string)null, Name: ScriptText.NotSet))
                 .Select(v => new MenuListItem(v.Name)
                 {

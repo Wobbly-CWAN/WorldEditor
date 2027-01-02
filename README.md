@@ -2,7 +2,9 @@
 
 Build and rearrange things on the island in [Wobbly Life](https://store.steampowered.com/app/1211020/). Fly around, pick things from a window with pictures, and put them down: walls, floors, roofs, doors, furniture, lamps, buttons, vehicles and more. You can also move, colour or delete much of what's already on the island.
 
-This is an early version (0.4.0). It does a lot, and it still has rough edges. Please read [Known limits](#known-limits) before you install it for a child.
+This is an early version (0.5.0). It does a lot, and it still has rough edges. Please read [Known limits](#known-limits) before you install it for a child.
+
+Vanilla players are players who don't have the mods.
 
 ## Install
 
@@ -67,9 +69,13 @@ Press **Tab** or **F2** (**R3**, the right stick click, on a gamepad) and pick *
 
 **Markers and start places.** They're in the **Special** group of the Build window, next to the spawn point. A box, round or ring marker marks a place for a game mode or a script, and a start place says where to begin and which way to face. You see them while building. In play, a ring marker shows as a ring and the others are hidden, until you choose otherwise, and nothing bumps into them. A marker goes on the ground or the water you point at, and floats in front of you when there's neither. Give markers one name and numbers to make a course: a copy gets the next number. A line leads from each ring marker or checkpoint to the next one of its course; "Gate 7" and "Gate 8" are both on the course Gate.
 
-**A marker in play.** In its Change window, **Look in play** makes it a ring (on a box, a frame on the ground) or a beam of light 60 m high, in one of eight colours. Only the host's PC shows these. Tick **Foam blocks for friends** to put a yellow and red foam block on each side of it, which everybody sees. The blocks are ordinary things: you can move or delete them, and they stay where they are when the marker moves.
+**A marker in play.** In its Change window, **Look in play** makes it a ring (on a box, a frame on the ground) or a beam of light 60 m high, in one of eight colours. Only the host's PC shows these.
 
-**Kill zone and checkpoint.** A marker can be a kill zone or a checkpoint, without a script. Whoever gets into a kill zone goes back to their last checkpoint, or the nearest spawn point. It works for friends without mods too. They get out of a car first; the car stays. A thing you placed that they had in their hands goes back to its place. Kill zones don't work during a job, so somebody on a job isn't put back.
+Two more looks are the game's own, so everybody sees them, vanilla players too. **Column** is a column of light from the game's races, 24 m wide and 26 m high, in green, yellow, red or chequered. **Race ring** is the game's green ring, 29 m across. Their size is fixed, and only the marker's own area counts: the window says when the two don't fit. Nothing is paid and no race of the game starts. Put each checkpoint where it can be seen from the one before, at most 150 m away with columns and 100 m with the race ring. A map has at most 32 of them at once; the others show a beam or a ring on the host's PC.
+
+Tick **Foam blocks for vanilla** to put a yellow and red foam block on each side of it, which everybody sees. The blocks are ordinary things: you can move or delete them, and they stay where they are when the marker moves.
+
+**Kill zone and checkpoint.** A marker can be a kill zone or a checkpoint, without a script. Whoever gets into a kill zone goes back to their last checkpoint, or the nearest spawn point. It works for vanilla players too. They get out of a car first; the car stays. A thing you placed that they had in their hands goes back to its place. Kill zones don't work during a job, so somebody on a job isn't put back.
 
 **Height.** A marker or start place goes up to 300 m: set **Up**, the height above the ground, in its Change window, or use Ctrl + wheel (D-pad up, down) while you carry it. Your camera stays within 80 m of your character. To change, copy or delete one that is far off, look at it. For planes, put start places about 150 m above the highest ground on the way. A plane loses about 80 m before it flies.
 
@@ -177,9 +183,9 @@ Leave ModdingToolkit installed. It keeps the copy's worlds apart from your norma
 ## Known limits
 
 - **Early version.** Expect bugs. Keep an eye on it in a world you care about.
-- **What friends without mods see.** They see the game's own things you place that stay put and work, and the loose ones: most furniture, most doors, vehicles you can drive, the ten House walls and the foam blocks.
-- **What they don't see.** The parts Build Mode builds itself: walls, windows, doorways, floors, roofs, ramps, steps, stairs, the building set's own fence, ceiling lamps and the spawn point. Walls, floors, roofs and ramps are still solid, so friends can bump into them and stand on them.
-- Things that are for looks only mostly show on the host's PC alone, such as trains, many shops and machines, and some TVs and kitchen machines. Marker rings and beams show only on the host's PC. Foam blocks show to everybody.
+- **What vanilla players see.** They see the game's own things you place that stay put and work, and the loose ones: most furniture, most doors, vehicles you can drive, the ten House walls and the foam blocks.
+- **What they don't see.** The parts Build Mode builds itself: walls, windows, doorways, floors, roofs, ramps, steps, stairs, the building set's own fence, ceiling lamps and the spawn point. Walls, floors, roofs and ramps are still solid, so vanilla players can bump into them and stand on them.
+- Things that are for looks only mostly show on the host's PC alone, such as trains, many shops and machines, and some TVs and kitchen machines. Marker rings and beams show only on the host's PC; columns and race rings show to everybody. Foam blocks show to everybody.
 - **Some of the game's things are for looks only**, such as shops, cash machines, job machines, puzzle parts and the cannon. Nothing you place earns money or counts for a mission.
 - **Your own local games only.** It isn't made for online play. While someone on another PC is in your game you can't build, and they may not see what you built. In someone else's game you can't build at all.
 - **Friends only isn't a lock.** It hides your game from the server list, but anyone with the invite code can still join.

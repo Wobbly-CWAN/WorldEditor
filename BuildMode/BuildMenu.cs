@@ -110,7 +110,6 @@ namespace BuildModeMod
                     new ConfigDescription("What this player took last.", null, new ConfigurationManagerAttributes { Browsable = false }));
                 Last[i] = Recent.From(Saved[i].Value);
             }
-            Icons.OwnParts = OwnParts;
             Icons.Ready += key =>
             {
                 foreach (var state in Windows.Values.ToList()) state.Window.RedrawCells(key);
@@ -460,15 +459,6 @@ namespace BuildModeMod
             if (colour) BuildMode.TakeForColour(player, key);
             else if (item.Kind == Catalogue.Part) BuildMode.TakeShape(player, key);
             else BuildMode.Take(player, key);
-        }
-
-        private static IconParts OwnParts(string key)
-        {
-            var found = new List<(Mesh, Material, Matrix4x4)>();
-            if (!Overlay.PreviewOf(key, found)) return null;
-            var parts = new IconParts();
-            foreach (var (mesh, material, matrix) in found) parts.Add(mesh, new[] { material }, matrix);
-            return parts;
         }
     }
 }

@@ -488,6 +488,16 @@ public class RunDWordsTests
         Assert.True(RunDWords.RunsSurvey(words));
         Assert.False(RunDWords.RunsSurvey(new[] { "rund" }));
     }
+
+    [Fact]
+    public void The_columns_section_runs_only_when_named()
+    {
+        var words = new[] { "rund", "mods:both", "s:gamelooks" };
+        Assert.Empty(RunDWords.Unknown(words));
+        Assert.Empty(RunDWords.Asked(words));
+        Assert.True(RunDWords.RunsGameLooks(words));
+        Assert.False(RunDWords.RunsGameLooks(new[] { "rund" }));
+    }
 }
 
 // What the probe makes arrives held, as a copy of its looks without the game's scripts: it must be put down before anything

@@ -88,4 +88,8 @@ public class PictureWiringTests
 
     [Fact]
     public void TheWarmUpAsksWhenToRebuild() => Has("BuildMenu.cs", "_warmRefresh.Due(changed, View.Warmed, Time.realtimeSinceStartup)");
+
+    // Map Overlay draws its own pieces by itself: the Map Editor has no Build Mode to set the hook.
+    [Fact]
+    public void BuildModeLeavesTheHookForOurPiecesAlone() => Assert.DoesNotContain("Icons.OwnParts", Source("BuildMenu.cs"));
 }

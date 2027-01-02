@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace BuildModeMod
 {
-    internal static class MarkerHand
+    internal static partial class MarkerHand
     {
         internal const float SolidReach = 40f;   // how far off the ground or the water may be for it to go there
         internal const float Ahead = 20f;        // else it floats this far in front
@@ -18,17 +18,10 @@ namespace BuildModeMod
         internal const float FarAngle = 1.5f;      // degrees off the view's centre
         internal const float SolidMargin = 2f;     // what's solid this close before its middle is the ground it stands on
 
-        /// <summary>What "Look in play" offers, in the order of <see cref="LookTexts"/>.</summary>
-        internal static readonly string[] Looks = { MarkerSpec.Hidden, MarkerSpec.Ring, MarkerSpec.Beam };
-
-        internal const string LookNote = "Only players on this PC see it.",
-            SidesNote = "Everybody sees them. They're ordinary things: move or delete them like any other.",
+        internal const string SidesNote = "Everybody sees them. They're ordinary things: move or delete them like any other.",
             NoGroundLine = "There's no ground under it.",
             KillNote = "Whoever comes in goes back to their last checkpoint, or the nearest spawn point.",
             CheckpointNote = "Whoever comes through comes back here.";
-
-        /// <summary>A box has a frame on the ground where the others have a ring.</summary>
-        internal static string[] LookTexts(bool box) => new[] { "Nothing", box ? "Frame" : "Ring", "Beam" };
 
         /// <summary>The line at the bottom on "Look in play", for what is chosen.</summary>
         internal static string LookHelp(string look, bool box) =>
@@ -43,10 +36,6 @@ namespace BuildModeMod
             l == "Anything loose" ? "Anything" : l == "Another kind" ? "Other kind"
             : RowText.Cut(l.StartsWith("Called ", StringComparison.Ordinal) ? l.Substring(7)
                 : l.StartsWith("Every ", StringComparison.Ordinal) ? l.Substring(6) : l, RowText.ArrowSize, RowText.ArrowValue)).ToArray();
-
-        /// <summary>The colours' names with a large first letter.</summary>
-        internal static string[] ColourTexts() =>
-            MarkerSpec.LookColours.Select(c => char.ToUpperInvariant(c[0]) + c.Substring(1)).ToArray();
 
         /// <summary>What "Does" offers: kill zones and checkpoints only once they work.</summary>
         internal static string[] DoesOffered(bool works) => works
@@ -73,15 +62,7 @@ namespace BuildModeMod
             does == MarkerSpec.Kill ? KillNote : does == MarkerSpec.Checkpoint ? noPlace ?? CheckpointNote : null;
 
         /// <summary>The number typed into a marker's row: 1 to 999, or null for none. False: neither.</summary>
-        internal static bool Number(string typed, out int? number)
-        {
-            number = null;
-            string t = (typed ?? "").Trim();
-            if (t.Length == 0) return true;
-            if (!int.TryParse(t, out int n) || n < 1 || n > 999) return false;
-            number = n;
-            return true;
-        }
+        internal static bool Number(string typed, out int? number) => MarkerSpec.TypedNumber(typed, out number);
 
         private static float Away(Ray ray, Vector3 point)
         {

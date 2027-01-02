@@ -19,7 +19,7 @@ env:
   MOD_ID: BuildMode
   PROJECT: WorldEditor/BuildMode/BuildMode.csproj
   # The Map Overlay release this is built against; also the netkan's min_version of it.
-  MAPOVERLAY_REF: v0.4.0
+  MAPOVERLAY_REF: v0.5.0
 
 jobs:
   build:

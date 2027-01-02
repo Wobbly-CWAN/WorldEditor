@@ -281,6 +281,7 @@ namespace BuildModeMod
         internal static void Request(ModPlayer player, bool paint = false)
         {
             if (player == null) return;
+            if (Overlay.SessionSays is string open) { Say(player, open); return; }
             if (Sessions.TryGetValue(player, out var running))
             {
                 Switch(running, paint);

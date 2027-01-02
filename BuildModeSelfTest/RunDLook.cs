@@ -192,7 +192,7 @@ namespace BuildModeSelfTest
             var at = RundPoint(RunaItem(id).Pos);
             var aim = at + Vector3.up * high;
             yield return MkWindow(p, id, aim + new Vector3(0f, 2f, -8f), aim, what);
-            Check($"{what}: 'Foam blocks for friends' is pressed", KitProbe.Press(p, MarkerRows.SidesLabel), Rows(p));
+            Check($"{what}: 'Foam blocks for vanilla' is pressed", KitProbe.Press(p, MarkerRows.SidesLabel), Rows(p));
             yield return Wait(2f);
             yield return MkClose(p);
             _store.Flush();
@@ -278,6 +278,15 @@ namespace BuildModeSelfTest
                     new string[0]);
                 yield return Wait(1f);
                 yield return Shot($"rund-look-5-rows-{h}p-top");
+                var offered = new List<string>();
+                for (int i = 0; i < 5; i++)
+                {
+                    offered.Add(KitProbe.Rows(p).FirstOrDefault(r => r.Label == MarkerRows.LookLabel)?.Value ?? "");
+                    KitProbe.Move(p, MarkerRows.LookLabel, 1);
+                    yield return Wait(0.5f);
+                }
+                SkSays($"look 5, {h}p: 'Column' and 'Race ring' are offered", offered.Contains("Column") && offered.Contains("Race ring") ? null
+                    : "not among them", string.Join(", ", offered.ToArray()));
                 // Further down the list, should the window not hold them all.
                 Check($"look 5, {h}p: the last rows are reached", KitProbe.Focus(p, MarkerRows.SidesLabel), Rows(p));
                 yield return Wait(1f);

@@ -289,6 +289,12 @@ namespace BuildModeSelfTest
                     yield return RundSection(RundKeysNumber, RundLookSection(), 1200f, "looks, blocks, height and course lines");
                     yield return RundAfter(RundKeysNumber);
                 }
+                if (RunDWords.RunsGameLooks(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundGameLooksSection(), 1800f, "the game's column and ring");
+                    yield return RundAfter(RundKeysNumber);
+                }
                 if (RunDWords.RunsKill(Words))
                 {
                     RundWhere(false, RundKeysNumber);

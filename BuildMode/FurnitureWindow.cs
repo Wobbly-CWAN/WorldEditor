@@ -24,6 +24,7 @@ namespace BuildModeMod
             internal bool Home, Ready, InUse, Away;
             internal List<ModWorldObject> Building;   // outlined while its rows are there
             internal readonly ScriptDraft Draft = new ScriptDraft();
+            internal ModRaceMarkerResult? NoLight;   // why a marker has none of the game's looks, as the window says it
         }
 
         private static readonly Dictionary<ModPlayer, Shown> Windows = new Dictionary<ModPlayer, Shown>();
@@ -33,7 +34,7 @@ namespace BuildModeMod
             if (player == null || o == null || !o.IsValid) return;
             if (Windows.TryGetValue(player, out var old) && old.Window.Active) return;
             o.Prepare();   // a tree: Delete waits for it
-            var shown = new Shown { Object = o, Home = o.InHomeArea, Ready = o.IsReady, InUse = InUse(o), Away = Away(o) };
+            var shown = new Shown { Object = o, Home = o.InHomeArea, Ready = o.IsReady, InUse = InUse(o), Away = Away(o), NoLight = NoLight(o) };
             var window = ModUI.OpenWindow(Plugin.Instance, player, Overlay.TitleOf(o), page => Build(page, shown.Object), Closed,
                 new ModWindowOptions { Placement = ModWindowPlacement.DockedRight, Size = ModWindowSize.Small });
             if (!window.Active)
@@ -58,6 +59,10 @@ namespace BuildModeMod
 
         private static bool Away(ModWorldObject o) => o.IsVehicle && Overlay.IdFor(o) is string id && Overlay.ShownAway(id);
 
+        // Map Overlay makes a column a moment after it's chosen, and only then knows that it can't.
+        private static ModRaceMarkerResult? NoLight(ModWorldObject o) =>
+            Overlay.IsMarkerPiece(o) && Overlay.IdFor(o) is string id ? SharedLook.Why(id) : null;
+
         internal static ScriptDraft Draft(ModPlayer player) =>
             player != null && Windows.TryGetValue(player, out var s) ? s.Draft : new ScriptDraft();
 
@@ -81,7 +86,9 @@ namespace BuildModeMod
                 // Deleted, replaced or unloaded, or nothing can be changed any more.
                 if (!s.Object.IsValid || !Overlay.CanEdit) { s.Window.Close(); continue; }
                 bool home = s.Object.InHomeArea, ready = s.Object.IsReady, inUse = InUse(s.Object), away = Away(s.Object);
-                if (home == s.Home && ready == s.Ready && inUse == s.InUse && away == s.Away) continue;
+                var noLight = NoLight(s.Object);
+                if (home == s.Home && ready == s.Ready && inUse == s.InUse && away == s.Away && noLight == s.NoLight) continue;
+                s.NoLight = noLight;
                 s.Home = home;
                 s.Ready = ready;
                 s.InUse = inUse;

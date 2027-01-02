@@ -10,7 +10,7 @@ namespace BuildModeMod
         internal const string NumberLabel = "Number", DoesLabel = "Does", HoldLabel = "While somebody is inside",
             RoomLabel = "Make room here", NewerLine = "From a newer version",
             WhichLabel = "Which things", CarriedLabel = "Also while carried", ThingsLine = "Things are loose ones, such as a ball you placed.",
-            LookLabel = "Look in play", LookColourLabel = "Look colour", SidesLabel = "Foam blocks for friends", HeightLabel = "Up", HeightHelp = "Height above the ground.";
+            LookLabel = "Look in play", LookColourLabel = "Look colour", SidesLabel = "Foam blocks for vanilla", HeightLabel = "Up", HeightHelp = "Height above the ground.";
         private static readonly (string Who, string Label)[] Who =
         {
             (MarkerSpec.Foot, "On foot"), (MarkerSpec.Vehicles, "Cars"), (MarkerSpec.Planes, "Planes"),
@@ -109,14 +109,18 @@ namespace BuildModeMod
                 }
                 if (MarkerSpec.Look(rec) is string look)
                 {
-                    var shape = page.AddChoice(LookLabel, BuildMenu.TabIcon("look_beam"), MarkerHand.LookTexts(rec.Key == Shapes.MarkerBox),
-                        () => System.Math.Max(0, System.Array.IndexOf(MarkerHand.Looks, MarkerSpec.Look(rec))),
-                        i => Change("changed", r => MarkerSpec.SetLook(r, MarkerHand.Looks[i])), !can);
+                    int choice = MarkerHand.LookChosen(rec);
+                    var shape = page.AddChoice(LookLabel, BuildMenu.TabIcon(MarkerHand.LookIcon(choice)), MarkerHand.LookTexts(rec.Key == Shapes.MarkerBox),
+                        () => System.Math.Max(0, MarkerHand.LookChosen(rec)),
+                        i => Change("changed", r => MarkerHand.SetLookChoice(r, i)), !can);
                     shape.Help = MarkerHand.LookHelp(look, rec.Key == Shapes.MarkerBox);
-                    page.AddChoice(LookColourLabel, BuildMenu.TabIcon("colour_pick"), MarkerHand.ColourTexts(),
-                        () => System.Math.Max(0, MarkerSpec.LookColours.ToList().IndexOf(MarkerSpec.LookColour(rec))),
-                        i => Change("changed", r => MarkerSpec.SetLookColour(r, MarkerSpec.LookColours[i])), !can || look == MarkerSpec.Hidden);
-                    if (look != MarkerSpec.Hidden) page.AddNote(MarkerHand.LookNote);
+                    if (MarkerHand.GameHelp(choice) is string help) shape.Help = help;
+                    var colours = MarkerHand.ColourValues(choice);
+                    page.AddChoice(LookColourLabel, BuildMenu.TabIcon(MarkerHand.ColourIcon(MarkerHand.ColourOf(rec))), MarkerHand.ColourTexts(choice),
+                        () => System.Math.Max(0, System.Array.IndexOf(colours, MarkerHand.ColourOf(rec))),
+                        i => Change("changed", r => MarkerHand.SetColour(r, colours[i])),
+                        !can || look == MarkerSpec.Hidden || choice == MarkerHand.RaceRingChoice);
+                    foreach (var line in MarkerHand.LookNotes(rec, SharedLook.Why(rec.Id), ModRaceMarkers.Most)) page.AddNote(line);
                 }
                 if (MarkerSpec.Sides(rec) != null)
                 {

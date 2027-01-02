@@ -384,7 +384,7 @@ end }
                 yield return RunaStep(p, true, step);
                 yield return Wait(1f);
                 var item = RunaItem("gl-w8");
-                int chosen = item == null ? -2 : MarkerHand.LookChosen(item);
+                int chosen = item == null ? -2 : LookChoices.LookChosen(item);
                 back.Add(step.Ok && chosen == i ? null : $"wanted {texts[i]}, has {chosen}; {step.Detail}");
             }
             SkSays("gamelooks G4: undo takes one choice back at a time", GameLooksRules.Every(4, back));
@@ -540,16 +540,7 @@ end }
         // ------------------------------------------------------------------ G9 to G14
 
         // Types cmd gl as that player. True when a pack took it.
-        private static bool GlSay(ModPlayer as_, params string[] words)
-        {
-            var assembly = AppDomain.CurrentDomain.GetAssemblies().First(a => a.GetName().Name == "WobblyScript");
-            var ws = ScriptMember(assembly.GetType("WobblyScript.WobblyScriptPlugin", true), "Instance");
-            var commands = ScriptMember(ScriptMember(ws, "Scheduler"), "Commands");
-            var args = new object[] { new List<string> { "gl" }.Concat(words).ToList(), (uint?)as_.NetworkId, false, true, null };
-            var said = (string)commands.GetType().GetMethod("Run").Invoke(commands, args);
-            Info($"[rund] gamelooks: cmd gl {string.Join(" ", words)}: {said}");
-            return !(bool)args[4];
-        }
+        private static bool GlSay(ModPlayer as_, params string[] words) => ScriptSay(as_, new[] { "gl" }.Concat(words).ToArray());
 
         private static List<string> GlAnswers(Hearing h, int from) =>
             h.Said.Skip(from).Where(l => l.StartsWith("show|", StringComparison.Ordinal)).Select(l => l.Split('|')).Select(l => l[3] + "|" + l[4]).ToList();
@@ -596,7 +587,7 @@ end }
             GlRecord(records, "gp-b", Shapes.MarkerBox, GlAt(-17f, 0f), "ring", label: "gB");
             GlRecord(records, "gp-c", Shapes.MarkerBox, GlAt(17f, 0f), null, label: "gC");
             LkLine(records, "gp-d", Shapes.MarkerRound, GlAt(51f, 0f) + Vector3.up * 0.02f, new Vector3(3f, 2f, 3f), LkLookAs("beam", "orange"), "gD");
-            var h = new Hearing { Manifest = GlManifest, Main = GlMain };
+            var h = new Hearing { Manifest = GlManifest, Main = GlMain, Mode = true };
             var h2 = (WorldSetting<string>)null;
             try
             {
@@ -642,17 +633,13 @@ end }
                 Check("gamelooks G10: then theirs is everybody's", GlSeen("gp-a", p2) == "red" && GlSeen("gp-a", p1) == "green",
                     $"player 1 {GlSeen("gp-a", p1)}, player 2 {GlSeen("gp-a", p2)}");
 
-                // G11: Build Mode shows the map's.
+                // G11: the script's mode runs, so Build Mode stays closed and the looks stay the script's.
                 yield return GlShow(h, p2, "gamelooks G11", "mine", "finish", "gA");
                 BuildMode.Start(p1);
                 yield return Wait(4f);
-                Check("gamelooks G11: in Build Mode, the map's looks", BuildMode.AnyBuilding && GlSeen("gp-a", p1) == "green" && GlSeen("gp-a", p2) == "green"
-                    && GlMarker("gp-b")?.Kind == ModRaceMarkerKind.Ring, $"building {BuildMode.AnyBuilding}, player 1 {GlSeen("gp-a", p1)}, player 2 {GlSeen("gp-a", p2)}");
-                yield return Shot("rund-gl-4-build");
-                yield return GlPlay(p1, "gamelooks G11, leaving");
-                yield return Wait(4f);
-                Check("gamelooks G11: out again, the script's", GlSeen("gp-a", p1) == "green" && GlSeen("gp-a", p2) == "finish",
-                    $"player 1 {GlSeen("gp-a", p1)}, player 2 {GlSeen("gp-a", p2)}");
+                Check("gamelooks G11: Build Mode is closed during the mode, the looks are the script's", !BuildMode.AnyBuilding
+                    && GlSeen("gp-a", p1) == "green" && GlSeen("gp-a", p2) == "finish",
+                    $"building {BuildMode.AnyBuilding}, player 1 {GlSeen("gp-a", p1)}, player 2 {GlSeen("gp-a", p2)}");
                 yield return Shot("rund-gl-4-play");
 
                 // G14: player 2 leaves with a look of their own.
@@ -691,7 +678,7 @@ end }
             var records = new StringBuilder();
             for (int i = 0; i < 40; i++)
                 GlRecord(records, "gl-m" + (i + 1), Shapes.MarkerBox, GlAt((i % 8 - 3.5f) * 6f, i / 8 * 6f), null, label: "M" + (i + 1));
-            var h = new Hearing { Manifest = GlManifest, Main = GlMain };
+            var h = new Hearing { Manifest = GlManifest, Main = GlMain, Mode = true };
             try
             {
                 yield return HearStart("gamelooks G12", records, who => true, h);

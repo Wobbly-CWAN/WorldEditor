@@ -171,9 +171,9 @@ namespace BuildModeMod
             state.Used = 0;
             state.Low = state.High = -1f;
             state.WasHere.Clear();
-            state.WasHere.Add(Footprint(tune.Start, tune.StartRotation, o.LocalBox));
+            state.WasHere.Add(Footprint(tune.Start, tune.StartRotation, Overlay.BoxFor(o)));
             if (loose) BuildMode.Say(s.Player, PhysicsLine);
-            s.Camera.Orbit(() => tune.Position + tune.Rotation * o.LocalBox.center);
+            s.Camera.Orbit(() => tune.Position + tune.Rotation * Overlay.BoxFor(o).center);
             Snapping.Changed();   // a part has left its slot
         }
 
@@ -308,7 +308,7 @@ namespace BuildModeMod
         {
             var state = s.Fine;
             var tune = state.Tune;
-            var box = tune.Object.LocalBox;
+            var box = Overlay.BoxFor(tune.Object);
             var centre = tune.Position + tune.Rotation * box.center;
             Sides(tune.Rotation, s.Camera.Aim.direction, out var right, out var ahead);
             float size = Mathf.Max(box.extents.x, Mathf.Max(box.extents.y, box.extents.z));

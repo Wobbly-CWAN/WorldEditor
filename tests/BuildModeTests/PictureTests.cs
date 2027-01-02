@@ -11,9 +11,11 @@ public class PictureTests
     public void EveryTabHasAnEmbeddedPicture()
     {
         string mod = Path.Combine(Path.GetDirectoryName(Here()), "..", "..", "BuildMode");
-        Assert.All(Recent.Pictures, id => Assert.True(File.Exists(Path.Combine(mod, "Icons", id + ".png")), id));
+        Assert.All(Recent.Pictures, id => Assert.True(PictureFiles.There(id), id));
         Assert.Contains("<EmbeddedResource Include=\"Icons/*.png\" LogicalName=\"%(Filename)%(Extension)\" />",
             File.ReadAllText(Path.Combine(mod, "BuildMode.csproj")));
+        Assert.Contains("<EmbeddedResource Include=\"Pictures/*.png\" LogicalName=\"MapOverlay.Pictures.%(Filename)%(Extension)\" />",
+            File.ReadAllText(Path.Combine(PictureFiles.Shared, "..", "MapOverlay.csproj")));
     }
 
     // The tabs are Recent, Everything, the catalogue's categories and My objects.
@@ -29,7 +31,7 @@ public class PictureTests
     public void EveryButtonHasAPicture(string name)
     {
         string mod = Path.Combine(Path.GetDirectoryName(Here()), "..", "..", "BuildMode");
-        Assert.True(File.Exists(Path.Combine(mod, "Icons", name + ".png")), name);
+        Assert.True(PictureFiles.There(name), name);
         Assert.Contains("\"" + name + "\"", File.ReadAllText(Path.Combine(mod, "ColourWindow.cs")));
     }
 

@@ -305,6 +305,8 @@ namespace BuildModeSelfTest
                 CatSay($"save folder {SaveGameManager.InstanceRaw.GetFullSavePath()}, slot {SaveSlot.Value}, game {GameInfo.Version} ({GameInfo.Flavour})");
                 _catStop = CatNotOurs();
                 if (_catStop != null) return false;
+                // Elsewhere, and on the way to it, no mission counts as done: every later look at the island would be a change.
+                if (ModWorld.Kind != WorldKind.Island) { _catStop = "the island isn't loaded: " + ModWorld.Kind; return false; }
                 if (!Net.IsAuthority || !ModWorldObjects.Available) { _catStop = "not the world's owner, or no ModWorldObjects"; return false; }
                 if (!Achievements.Available) { _catStop = "achievements can't be switched off"; return false; }
                 Achievements.SwitchOffInThisWorld(this, "catalogue probe");

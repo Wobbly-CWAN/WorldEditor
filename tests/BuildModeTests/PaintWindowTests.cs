@@ -23,7 +23,7 @@ public class PaintWindowTests
     {
         var named = Regex.Matches(Source("PaintWindow.cs"), @"TabIcon\(""(\w+)""\)").Select(m => m.Groups[1].Value).ToList();
         Assert.NotEmpty(named);
-        Assert.All(named, name => Assert.True(File.Exists(Path.Combine(Folder(), "Icons", name + ".png")), name));
+        Assert.All(named, name => Assert.True(PictureFiles.There(name), name));
     }
 
     [Fact]

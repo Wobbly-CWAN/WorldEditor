@@ -30,9 +30,9 @@ namespace BuildModeTests
             foreach (var key in new[] { Shapes.MarkerBox, Shapes.MarkerRound, Shapes.MarkerRing })
             {
                 var m = Marker(key);
-                MarkerHand.SetLookChoice(m, choice);
+                LookChoices.SetLookChoice(m, choice);
                 Assert.Equal((look, game, colour), Written(m));
-                Assert.Equal(choice, MarkerHand.LookChosen(m));
+                Assert.Equal(choice, LookChoices.LookChosen(m));
             }
         }
 
@@ -44,11 +44,11 @@ namespace BuildModeTests
             foreach (int to in new[] { 0, 1, 2 })
             {
                 var m = Marker();
-                Assert.True(MarkerHand.SetLookChoice(m, from));
+                Assert.True(LookChoices.SetLookChoice(m, from));
                 Assert.Contains("gameLook", m.Line);
-                Assert.True(MarkerHand.SetLookChoice(m, to));
+                Assert.True(LookChoices.SetLookChoice(m, to));
                 Assert.DoesNotContain("gameLook", m.Line);
-                Assert.Equal(to, MarkerHand.LookChosen(m));
+                Assert.Equal(to, LookChoices.LookChosen(m));
             }
         }
 
@@ -61,61 +61,61 @@ namespace BuildModeTests
         public void A_column_keeps_the_colour_it_has_and_is_green_otherwise(string had, string has)
         {
             var m = Marker();
-            MarkerHand.SetLookChoice(m, 2);
+            LookChoices.SetLookChoice(m, 2);
             MarkerSpec.SetLookColour(m, had);
-            Assert.True(MarkerHand.SetLookChoice(m, MarkerHand.ColumnChoice));
+            Assert.True(LookChoices.SetLookChoice(m, LookChoices.ColumnChoice));
             Assert.Equal(has, MarkerSpec.GameLook(m));
         }
 
         [Fact]
         public void A_column_has_four_colours_and_chequered_is_the_finish()
         {
-            Assert.Equal(new[] { "Green", "Yellow", "Red", "Chequered" }, MarkerHand.ColourTexts(MarkerHand.ColumnChoice));
+            Assert.Equal(new[] { "Green", "Yellow", "Red", "Chequered" }, LookChoices.ColourTexts(LookChoices.ColumnChoice));
             var m = Marker();
-            MarkerHand.SetLookChoice(m, MarkerHand.ColumnChoice);
-            foreach (var colour in MarkerHand.ColourValues(MarkerHand.ColumnChoice))
+            LookChoices.SetLookChoice(m, LookChoices.ColumnChoice);
+            foreach (var colour in LookChoices.ColourValues(LookChoices.ColumnChoice))
             {
-                MarkerHand.SetColour(m, colour);
+                LookChoices.SetColour(m, colour);
                 Assert.Equal(colour, MarkerSpec.GameLook(m));
-                Assert.Equal(colour, MarkerHand.ColourOf(m));
+                Assert.Equal(colour, LookChoices.ColourOf(m));
             }
             Assert.Equal((MarkerSpec.Beam, "finish", "white"), Written(m));
-            MarkerHand.SetLookChoice(m, MarkerHand.ColumnChoice);
+            LookChoices.SetLookChoice(m, LookChoices.ColumnChoice);
             Assert.Equal("finish", MarkerSpec.GameLook(m));   // chosen again, it stays
-            Assert.False(MarkerHand.SetColour(m, "blue"));
-            Assert.Equal("look_finish", MarkerHand.ColourIcon("finish"));
-            Assert.Equal("colour_pick", MarkerHand.ColourIcon("green"));
+            Assert.False(LookChoices.SetColour(m, "blue"));
+            Assert.Equal("look_finish", LookChoices.ColourIcon("finish"));
+            Assert.Equal("colour_pick", LookChoices.ColourIcon("green"));
         }
 
         [Fact]
         public void The_race_ring_is_green_and_its_colour_locked()
         {
             var m = Marker();
-            MarkerHand.SetLookChoice(m, MarkerHand.RaceRingChoice);
-            Assert.Equal(new[] { "Green" }, MarkerHand.ColourTexts(MarkerHand.RaceRingChoice));
-            Assert.Equal("green", MarkerHand.ColourOf(m));
-            Assert.False(MarkerHand.SetColour(m, "red"));
+            LookChoices.SetLookChoice(m, LookChoices.RaceRingChoice);
+            Assert.Equal(new[] { "Green" }, LookChoices.ColourTexts(LookChoices.RaceRingChoice));
+            Assert.Equal("green", LookChoices.ColourOf(m));
+            Assert.False(LookChoices.SetColour(m, "red"));
             Assert.Equal((MarkerSpec.Ring, "ring", "green"), Written(m));
-            Assert.True(MarkerHand.ColourLocked(MarkerHand.RaceRingChoice));
-            Assert.True(MarkerHand.ColourLocked(0));
-            Assert.False(MarkerHand.ColourLocked(MarkerHand.ColumnChoice));
+            Assert.True(LookChoices.ColourLocked(LookChoices.RaceRingChoice));
+            Assert.True(LookChoices.ColourLocked(0));
+            Assert.False(LookChoices.ColourLocked(LookChoices.ColumnChoice));
         }
 
         [Fact]
         public void Every_choice_and_colour_has_its_own_picture()
         {
-            var names = Enumerable.Range(0, MarkerHand.Looks.Length).Select(MarkerHand.LookIcon)
-                .Concat(new[] { 2, MarkerHand.ColumnChoice }.SelectMany(MarkerHand.ColourValues).Select(MarkerHand.ColourDot)).Distinct().ToList();
-            Assert.Equal(MarkerHand.Looks.Length, Enumerable.Range(0, MarkerHand.Looks.Length).Select(MarkerHand.LookIcon).Distinct().Count());
-            foreach (var name in names) Assert.True(File.Exists(Path.Combine(Folder(), "../../BuildMode/Icons", name + ".png")), name);
+            var names = Enumerable.Range(0, LookChoices.Looks.Length).Select(LookChoices.LookIcon)
+                .Concat(new[] { 2, LookChoices.ColumnChoice }.SelectMany(LookChoices.ColourValues).Select(LookChoices.ColourDot)).Distinct().ToList();
+            Assert.Equal(LookChoices.Looks.Length, Enumerable.Range(0, LookChoices.Looks.Length).Select(LookChoices.LookIcon).Distinct().Count());
+            foreach (var name in names) Assert.True(PictureFiles.There(name), name);
         }
 
-        private static string[] Notes(MapItem m, ModRaceMarkerResult? why = null) => MarkerHand.LookNotes(m, why, 32).ToArray();
+        private static string[] Notes(MapItem m, ModRaceMarkerResult? why = null) => LookChoices.LookNotes(m, why, 32).ToArray();
 
         private static MapItem With(int choice, float wide = 24f, string key = null)
         {
             var m = Marker(key, wide);
-            MarkerHand.SetLookChoice(m, choice);
+            LookChoices.SetLookChoice(m, choice);
             return m;
         }
 

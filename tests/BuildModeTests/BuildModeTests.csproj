@@ -14,14 +14,16 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <AssemblyMetadata Include="MapOverlayDir" Value="$(MapOverlayDir)" />
+    <AssemblyMetadata Include="SelfTestDir" Value="$(MSBuildThisFileDirectory)../../BuildModeSelfTest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Include="../../BuildMode/Aim.cs" Link="Mod/Aim.cs" />
     <Compile Include="../../BuildMode/VehicleText.cs" Link="Mod/VehicleText.cs" />
     <Compile Include="../../BuildMode/Presses.cs" Link="Mod/Presses.cs" />
     <Compile Include="../../BuildMode/AgainRules.cs" Link="Mod/AgainRules.cs" />
     <Compile Include="../../BuildMode/MarkerHand.cs" Link="Mod/MarkerHand.cs" />
-    <Compile Include="../../BuildMode/MarkerLooks.cs" Link="Mod/MarkerLooks.cs" />
-    <Compile Include="../../BuildMode/RowText.cs" Link="Mod/RowText.cs" />
-    <Compile Include="../../BuildMode/ScriptText.cs" Link="Mod/ScriptText.cs" />
     <Compile Include="../../BuildMode/LinkText.cs" Link="Mod/LinkText.cs" />
     <Compile Include="../../BuildMode/HandRules.cs" Link="Mod/HandRules.cs" />
     <Compile Include="../../BuildMode/TuneRules.cs" Link="Mod/TuneRules.cs" />
@@ -30,6 +32,9 @@
     <Compile Include="../../BuildMode/MenuView.cs" Link="Mod/MenuView.cs" />
     <Compile Include="../../BuildMode/MenuFilter.cs" Link="Mod/MenuFilter.cs" />
     <Compile Include="../../BuildMode/PaintRules.cs" Link="Mod/PaintRules.cs" />
+    <Compile Include="../../BuildMode/StartRules.cs" Link="Mod/StartRules.cs" />
+    <Compile Include="../../BuildMode/ModeRule.cs" Link="Mod/ModeRule.cs" />
+    <Compile Include="$(MapOverlayDir)/ScriptText.cs;$(MapOverlayDir)/RowText.cs;$(MapOverlayDir)/LookChoices.cs" LinkBase="MapOverlay" />
     <Compile Include="$(MapOverlayDir)/Recent.cs" Link="MapOverlay/Recent.cs" />
     <Compile Include="$(MapOverlayDir)/Catalogue.cs" Link="MapOverlay/Catalogue.cs" />
     <Compile Include="$(MapOverlayDir)/SeenBy.cs" Link="MapOverlay/SeenBy.cs" />
@@ -53,6 +58,7 @@
     <Compile Include="../../BuildModeSelfTest/RunWords.cs" Link="SelfTest/RunWords.cs" />
     <Compile Include="../../BuildModeSelfTest/RunDWords.cs" Link="SelfTest/RunDWords.cs" />
     <Compile Include="../../BuildModeSelfTest/GameLooksRules.cs" Link="SelfTest/GameLooksRules.cs" />
+    <Compile Include="../../BuildModeSelfTest/MapLoadsRules.cs" Link="SelfTest/MapLoadsRules.cs" />
     <Compile Include="../../BuildModeSelfTest/RunDStackRules.cs" Link="SelfTest/RunDStackRules.cs" />
     <Compile Include="../../BuildModeSelfTest/ItemList.cs" Link="SelfTest/ItemList.cs" />
   </ItemGroup>

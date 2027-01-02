@@ -282,6 +282,7 @@ namespace BuildModeMod
         {
             if (player == null) return;
             if (Overlay.SessionSays is string open) { Say(player, open); return; }
+            if (ModeRule.Refusal(ModGameMode.Allows(ModeRule.Feature), ModGameMode.Current?.Name) is string game) { Say(player, game); return; }
             if (Sessions.TryGetValue(player, out var running))
             {
                 Switch(running, paint);
@@ -317,10 +318,11 @@ namespace BuildModeMod
         internal static void Start(ModPlayer player, bool paint = false)
         {
             if (player == null || Sessions.ContainsKey(player)) return;
+            // A mode can take control while a request waits.
+            if (ModeRule.Refusal(ModGameMode.Allows(ModeRule.Feature), ModGameMode.Current?.Name) is string game) { Say(player, game); return; }
             if (!Overlay.CanEdit)
             {
-                // Those two say what to do; the others are over in a moment.
-                Say(player, Overlay.WhyNot == OfflineLine || Overlay.WhyNot == Overlay.NotHere ? Overlay.WhyNot : CantLine);
+                Say(player, StartRules.Refusal(Overlay.WhyNot, OfflineLine, Overlay.NotHere, CantLine));
                 return;
             }
             var session = new Session { Player = player };
@@ -497,7 +499,7 @@ namespace BuildModeMod
             var aim = s.Camera.Aim;
             var back = -aim.direction;
             back.y = 0f;
-            var rotation = turn ?? (back.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(back) : Quaternion.identity);
+            var rotation = (turn ?? (back.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(back) : Quaternion.identity)) * Overlay.OwnTurn(prefabId);
             s.Taking = true;
             s.AgainComing = byItself;
             s.Wanted = null;
@@ -612,6 +614,12 @@ namespace BuildModeMod
             Again.Forget();
         }
 
+        /// <summary>On <see cref="ModGameMode.Changed"/>, at once: the mode's map comes two frames later and finds nobody building.</summary>
+        internal static void CloseForMode() =>
+            ModeRule.Changed(ModGameMode.Allows(ModeRule.Feature), ModGameMode.Current?.Name, Pending.Keys, Pending.Clear,
+                Sessions.Values, s => s.Player, p => FurnitureWindow.KeepTyped(p), BuildMenu.Close, Leave, Say,
+                e => Plugin.L.LogError("Closing Build Mode for a game mode failed: " + e));
+
         internal static void Tick()
         {
             Overlay.ShowSpawns(Sessions.Count > 0 || Pending.Count > 0);   // also after an error or a world left
@@ -622,9 +630,11 @@ namespace BuildModeMod
             {
                 try
                 {
-                    if (!Overlay.CanEdit)
+                    if (!ModGameMode.Allows(ModeRule.Feature)) Leave(s);   // closing for the mode failed, or it was missed
+                    else if (!Overlay.CanEdit)
                     {
-                        if (Overlay.WhyNot == OfflineLine) Say(s.Player, OfflineLine);
+                        string why = Overlay.WhyNot;
+                        if (why == OfflineLine || StartRules.ForLoadedMap(why)) Say(s.Player, why);
                         Leave(s);
                     }
                     else if (s.Camera.Active)
@@ -722,14 +732,17 @@ namespace BuildModeMod
         // The held piece goes back first, then the camera.
         private static void Leave(Session s)
         {
-            ColourWindow.Close(s.Player);   // first: what's cancelled keeps no colour that was only looked at
-            DeleteQuestion.Close(s.Player);
-            FurnitureWindow.Close(s.Player);
-            s.DeleteNext = null;
-            PaintMode.Leave(s);
-            PutBack(s);
-            Cancel(s);
-            s.Camera.Stop();
+            try
+            {
+                ColourWindow.Close(s.Player);   // first: what's cancelled keeps no colour that was only looked at
+                DeleteQuestion.Close(s.Player);
+                FurnitureWindow.Close(s.Player);
+                s.DeleteNext = null;
+                PaintMode.Leave(s);
+                PutBack(s);
+                Cancel(s);
+            }
+            finally { s.Camera.Stop(); }   // nobody goes on building because putting something back failed
         }
 
         // Their own character stands idle while they build. Anyone else's is never moved.
@@ -1197,8 +1210,11 @@ namespace BuildModeMod
             s.Snap = 0f;
             s.Free = false;
             s.House = false;
-            s.Big = o.IsStanding && Aim.IsBig(o.LocalBox);
-            s.Lowest = o.IsStanding ? Aim.LowestRaise(2f * Aim.Half(o.LocalBox, picked, Vector3.up)) : Aim.MinRaise;
+            var box = Overlay.BoxFor(o);
+            s.Big = o.IsStanding && Aim.IsBig(box);
+            float height = 2f * Aim.Half(box, picked, Vector3.up);
+            // An obstacle on its pipe may go as far into the ground as it is high.
+            s.Lowest = !o.IsStanding ? Aim.MinRaise : Obstacle(o) ? -height : Aim.LowestRaise(height);
             string part = o.IsPlain ? Overlay.CopyKey(o) : null;
             if ((part == "steps" || part == "ramp") && Overlay.ShapeSize(o) is float[] size) s.Lowest = Aim.LowestFlight(size[1]);
             s.NewSpawn = false;
@@ -1250,7 +1266,7 @@ namespace BuildModeMod
                 rotation = Aim.Yaw(s.Snap) * rotation;
             }
             else if (s.House && StandHouse(s, held, rotation) is Vector3 stand) position = stand + Vector3.up * s.Raise;
-            else if (s.Big && Aim.StandBox(camera.Aim, Aim.BigReach(held.LocalBox), held.LocalBox, rotation, s.Raise,
+            else if (s.Big && Aim.StandBox(camera.Aim, Aim.BigReach(Overlay.BoxFor(held)), Overlay.BoxFor(held), rotation, s.Raise,
                 ModWorldObjects.Surface) is Vector3 big) position = big;
             else
             {
@@ -1349,6 +1365,7 @@ namespace BuildModeMod
                     if (leaving != null && held.IsValid) leaving.Marker = Overlay.MarkerTemplate(held);
                     Again.Keep(s.Player, leaving);
                     if (held.IsValid && Overlay.StartWarning(held, position) is string drops) Say(s.Player, drops);
+                    if (held.IsValid && !held.IsPlain && Overlay.TooManyObstacles(held.Origin.PrefabId) is string many) Say(s.Player, many);
                     if (s.NewSpawn && s.Player.IsValid) ModNotify.Show(Plugin.Instance, s.Player, ModNotifyPlace.Feed, SpawnPutLine);
                     s.NewSpawn = false;
                     bool mine = s.Held == held || s.Held == null && !s.Taking;
@@ -1412,9 +1429,13 @@ namespace BuildModeMod
         internal static bool Indoors(Vector3 position) =>
             (ModWorld.SceneBelow(position) ?? "").StartsWith("WobblyIsland_Special_", StringComparison.Ordinal);
 
+        private static bool Obstacle(ModWorldObject o) =>
+            o != null && !o.IsPlain && Catalogue.Find(o.Origin.PrefabId)?.Obstacle == true;
+
         internal static void Raise(Session s, int step)
         {
             if (Overlay.IsMarkerPiece(s.Held)) s.Raise = s.MarkerRaise = Aim.RaisedMarker(s.Raise, step);
+            else if (Obstacle(s.Held)) s.Raise = Aim.RaisedObstacle(s.Raise, step, s.Lowest);
             else s.Raise = Aim.Raised(s.Raise, step, s.Lowest);
             s.CameByItself = false;
         }

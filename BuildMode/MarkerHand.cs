@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace BuildModeMod
 {
-    internal static partial class MarkerHand
+    internal static class MarkerHand
     {
         internal const float SolidReach = 40f;   // how far off the ground or the water may be for it to go there
         internal const float Ahead = 20f;        // else it floats this far in front
@@ -18,7 +18,7 @@ namespace BuildModeMod
         internal const float FarAngle = 1.5f;      // degrees off the view's centre
         internal const float SolidMargin = 2f;     // what's solid this close before its middle is the ground it stands on
 
-        internal const string SidesNote = "Everybody sees them. They're ordinary things: move or delete them like any other.",
+        internal const string SidesNote = "Vanilla players see them. They're ordinary objects: move or delete them like any other.",
             NoGroundLine = "There's no ground under it.",
             KillNote = "Whoever comes in goes back to their last checkpoint, or the nearest spawn point.",
             CheckpointNote = "Whoever comes through comes back here.";
@@ -99,7 +99,7 @@ namespace BuildModeMod
         {
             Vector3 at;
             var on = water ?? (solid is Vector3 hit && Away(ray, hit) <= SolidReach ? hit : (Vector3?)null);
-            if (on is Vector3 met) at = ring ? new Vector3(met.x, met.y - height / 4f, met.z) : met;
+            if (on is Vector3 met) at = new Vector3(met.x, met.y + MarkerRules.OverGround(ring, height), met.z);
             else
             {
                 at = Along(ray, Ahead);

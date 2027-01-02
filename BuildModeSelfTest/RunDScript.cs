@@ -1,5 +1,5 @@
 // s:script, version 0.4.0: a real Lua pack in the game. The pack below is written into CWAN/scripts/, switched on and
-// allowed for this world, and its mode started: it finds a gate and a lamp by name, opens, colours and reads them back and
+// allowed for this world, and its command typed: it finds a gate and a lamp by name, opens, colours and reads them back and
 // is refused once. Out of Build Mode that shows in the world, with one picture at night, "rund-script"; in Build Mode the
 // map's state does. Then a hand colours one lamp, the pack is stopped, and the world is loaded again without it.
 // WobblyScript is reached by reflection, so this
@@ -27,14 +27,13 @@ namespace BuildModeSelfTest
 
         private const string ScriptPackManifest = @"{
   ""id"": ""cwan-ssc"", ""name"": ""Build Mode self-test"", ""version"": ""1.0.0"", ""wobblyscript"": ""1.2"",
-  ""uses"": { ""mapoverlay.things"": 1 }, ""permissions"": [""mapoverlay.things""],
-  ""modes"": [{ ""id"": ""things"", ""name"": ""Things"" }]
+  ""uses"": { ""mapoverlay.things"": 1 }, ""permissions"": [""mapoverlay.things""]
 }";
 
         private const string ScriptPackMain = @"local things = use('mapoverlay.things')
 local function say(key, value) print('ssc ' .. key .. '=' .. tostring(value)) end
 
-modes.register{ id = 'things', on_start = function()
+commands.register{ id = 'things', run = function()
   local gate, why = things.find('Script gate', 'door')
   local lamp = things.find('Script lamp', 'light')
   local two = things.find('script LAMP two', 'light')
@@ -112,7 +111,6 @@ end }
                 .LastOrDefault(v => v != null);
             WorldSetting<bool> on = null;
             ConfigEntry<bool> allowed = null;
-            var mode = (WorldSetting<string>)ScriptMember(ws, "ModeSetting");
             log.LogEvent += hear;
             try
             {
@@ -175,7 +173,7 @@ end }
                         : script ? ScriptRed(second) : second.color == ownTwo), $"{Colours2()}, its own {ownTwo}");
                 }
 
-                mode.Value = ScriptPackId + ":things";
+                Check("script 2: the pack takes its command", ScriptSay(p, "things"), "refused");
                 var done = new Outcome();
                 yield return RunaWait(() => Said("done") != null || Said("why") != null, 15f, "the pack's lines", done);
                 Check("script 2: finds the gate and both lamps by name", Said("found") == "true", $"found {Said("found")}, {Said("why")}");
@@ -228,7 +226,6 @@ end }
                     other == null && hand.Contains("#00ff00") && !hand.Contains("#ff0000") && ScriptStates() == states,
                     $"{other}; {hand}; states '{ScriptStates()}', were '{states}'");
 
-                mode.Value = "none";
                 on.Value = false;
                 var reload = new Outcome();
                 yield return RundWorldAgain(reload);
@@ -246,7 +243,6 @@ end }
             {
                 log.LogEvent -= hear;
                 Screen.SetResolution(screen.w, screen.h, screen.mode);
-                mode.Value = "none";
                 if (on != null) on.Value = false;
                 if (allowed != null) allowed.Value = false;
                 if (Directory.Exists(dir)) Directory.Delete(dir, true);

@@ -18,6 +18,20 @@ namespace BuildModeMod
         internal const string CountingPictures = "Counting the pictures...";
         internal const string StoppedPictures = "Making pictures ahead has stopped until the game is started again.";
 
+        internal const string SaveAsMapLabel = "Save this world as a map";
+        internal const string MapTitleLabel = "Title";
+        internal const string MapAuthorLabel = "Author";
+        internal const string SaveMapLabel = "Save";
+        internal const string OpenFolderLabel = "Open the folder";
+
+        /// <summary>What goes into the map.</summary>
+        internal static string MapCounts(int objects, int islandChanges) =>
+            Count(objects, "object") + "." + (islandChanges == 0 ? "" : " " + Count(islandChanges, "change") + " to the island's own objects.");
+
+        internal static string SavedAs(string file) => "Saved as " + file + ".";
+
+        private static string Count(int n, string one) => n.ToString("N0", CultureInfo.InvariantCulture) + " " + one + (n == 1 ? "" : "s");
+
         /// <summary>How far the pictures of the menu's things are.</summary>
         internal static string Pictures(int have, int total) =>
             "Pictures: " + have.ToString("N0", CultureInfo.InvariantCulture) + " of " + total.ToString("N0", CultureInfo.InvariantCulture);

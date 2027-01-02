@@ -18,14 +18,13 @@ namespace BuildModeSelfTest
     {
         private const string KillManifest = @"{
   ""id"": ""cwan-shr"", ""name"": ""Build Mode self-test hearing"", ""version"": ""1.0.0"", ""wobblyscript"": ""1.2"",
-  ""uses"": { ""mapoverlay.things"": 1 }, ""permissions"": [""mapoverlay.things"", ""players.control""],
-  ""modes"": [{ ""id"": ""hear"", ""name"": ""Hear"" }]
+  ""uses"": { ""mapoverlay.things"": 1 }, ""permissions"": [""mapoverlay.things"", ""players.control""]
 }";
 
         private const string KillMain = @"local things = use('mapoverlay.things')
 local function say(line) print('shr ' .. line) end
 
-modes.register{ id = 'hear', on_start = function()
+commands.register{ id = 'hear', run = function()
   things.need('Script trap').area.entered:connect(function(player)
     local sent, why = player:teleport(things.need('Script place').position)
     say('moved|' .. tostring(sent) .. '|' .. tostring(why))

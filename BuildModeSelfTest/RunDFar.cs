@@ -59,11 +59,11 @@ namespace BuildModeSelfTest
         private HashSet<string> _farComing;
 
         // One build serves s:far, s:farbig and s:looks (RunDLooks.cs): the word picks whose host hooks run.
-        protected override float NetCaseLimit => JointAsked ? 900f : LooksAsked ? 1200f : 1500f;
+        protected override float NetCaseLimit => MapLoadsAsked ? 4200f : JointAsked ? 900f : LooksAsked ? 1200f : 1500f;
 
-        protected override IEnumerator HostBeforeJoin() => JointAsked ? JointBeforeJoin() : LooksAsked ? LooksBeforeJoin() : FarBeforeJoin();
+        protected override IEnumerator HostBeforeJoin() => MapLoadsAsked ? MlBeforeJoin() : JointAsked ? JointBeforeJoin() : LooksAsked ? LooksBeforeJoin() : FarBeforeJoin();
 
-        protected override IEnumerator HostCases() => JointAsked ? JointCases() : LooksAsked ? LooksCases() : FarCases();
+        protected override IEnumerator HostCases() => MapLoadsAsked ? MlCases() : JointAsked ? JointCases() : LooksAsked ? LooksCases() : FarCases();
 
         private bool FarAsked => Words.Contains(FarOldWord) || Words.Contains(FarWord) || Words.Contains(FarBigWord);
 

@@ -11,9 +11,9 @@ namespace BuildModeMod
     [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
     [BepInDependency(ModdingToolkitPlugin.PluginGuid, MyPluginInfo.TOOLKIT_MIN)]
 #if IL2CPP
-    [BepInDependency("cwan.mapoverlay", ">=0.5.0")]   // BepInEx 6 reads a plain version as exactly that one
+    [BepInDependency("cwan.mapoverlay", ">=0.6.0")]   // BepInEx 6 reads a plain version as exactly that one
 #else
-    [BepInDependency("cwan.mapoverlay", "0.5.0")]
+    [BepInDependency("cwan.mapoverlay", "0.6.0")]
 #endif
     [TestedGameVersions("1.2.0.0")]
     public class Plugin : ToolkitMod
@@ -37,6 +37,8 @@ namespace BuildModeMod
             ModWorld.Loaded += _ => Icons.StartAhead(BuildMenu.RecentKeys());
                 ModWorld.Loaded += _ => BuildMenu.WorldLoaded();
             Overlay.Changed += OnOverlayChanged;
+            ModGameMode.Changed += BuildMode.CloseForMode;
+            Catalogue.Obstacles = true;   // this one places them by their boxes without the pipe
             Overlay.Register(new OverlayEditor
             {
                 Cameras = BuildMode.Cameras,
@@ -53,6 +55,9 @@ namespace BuildModeMod
                 BuildMenu.ForgetWorld();
             };
         }
+
+        // Game Pass unloads the plugin.
+        private void OnDestroy() => ModGameMode.Changed -= BuildMode.CloseForMode;
 
         private void Update()
         {

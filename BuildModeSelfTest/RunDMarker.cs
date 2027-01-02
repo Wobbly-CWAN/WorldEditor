@@ -220,6 +220,10 @@ namespace BuildModeSelfTest
             yield return Wait(0.5f);
             Check("marker 2: a number is taken", KitProbe.Type(p, MarkerRows.NumberLabel, "1") == null, KitProbe.Help(p));
             yield return Wait(0.5f);
+            // For the picture sheet: the button of the ring's blocks (topic arena-walls).
+            Check("marker 2: the window has \"Foam blocks for vanilla\"", KitProbe.Focus(p, MarkerRows.SidesLabel), Rows(p));
+            yield return Wait(0.5f);
+            yield return Shot("round-arena-walls-foam-blocks-button");
             yield return MkClose(p);
             _store.Flush();
             var rec = RunaItem(first);

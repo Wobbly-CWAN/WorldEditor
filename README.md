@@ -2,9 +2,11 @@
 
 Build and rearrange things on the island in [Wobbly Life](https://store.steampowered.com/app/1211020/). Fly around, pick things from a window with pictures, and put them down: walls, floors, roofs, doors, furniture, lamps, buttons, vehicles and more. You can also move, colour or delete much of what's already on the island.
 
-This is an early version (0.5.0). It does a lot, and it still has rough edges. Please read [Known limits](#known-limits) before you install it for a child.
+This is an early version (0.6.0). It does a lot, and it still has rough edges. Please read [Known limits](#known-limits) before you install it.
 
 Vanilla players are players who don't have the mods.
+
+To make maps of your own, as files you can pass on, use the [Map Editor](https://github.com/Wobbly-CWAN/MapEditor), a separate mod.
 
 ## Install
 
@@ -27,6 +29,8 @@ On PC Game Pass (the Xbox app on a Windows PC, not an Xbox console):
 
 Press **Tab** or **F2** (**R3**, the right stick click, on a gamepad) and pick **Build mode**. Your character stays where it is while you fly. You can only go so far from it; walk closer to build farther away. Right click (**B**) leaves.
 
+While a game mode of WobblyScript 1.3.0 or later runs, Build Mode is closed. It opens again when the game ends.
+
 ## Controls
 
 | What | Keyboard and mouse | Gamepad |
@@ -47,6 +51,10 @@ Press **Tab** or **F2** (**R3**, the right stick click, on a gamepad) and pick *
 | Undo, redo | Ctrl+Z, Ctrl+Y | D-pad left, right |
 
 **Where a part goes.** To the first place you look through, and a near miss counts. Nothing far behind a wall is picked. For a place behind the one shown, turn the wheel (**LB**, **RB**), a notch a place. From above, point at the foot of the floor's edge you want. A wall of yours that's there is swapped by pointing at it below its top metre. Where the same wall stands already, the outline is red; for a place out from the house's corner, point at the ground there or turn the wheel. A part of ours in a free place (not a floor or a roof) goes up and down 10 cm a notch with Ctrl + wheel (D-pad up, down), from 1 m under its place to 5 m over it. Another place starts at its normal height again.
+
+**Moving obstacles.** There are 24 moving obstacles and a speed pad from the arcade's Wobble Run. They move as soon as you put them down, for vanilla players too.
+
+**While a map is loaded** by a script or a game you can't build. Build Mode says so, with the map's name. End the map in **F2**, **Maps**.
 
 **Walls on walls.** Hold a wall, window or doorway and point at the top of a wall that's there: the new one goes on it, as high as you like. Point lower and it takes the old one's place. You can put a floor in between later. When more than half the walls of a closed room are raised, its roof goes on the top ones. Fences and the game's own walls don't go on top.
 
@@ -151,6 +159,8 @@ Known limits of Paint mode:
 
 In the Build window, **Settings > Your changes** lists what you changed. From there you can put a deleted thing back, let a moved one loose, or delete something you added. Ctrl+Z undoes your last steps.
 
+**Save this world as a map.** In **Settings > Your changes**, **Save this world as a map** asks for a title and an author, and saves what you built on the island as a map file of its own. The [Map Editor](https://github.com/Wobbly-CWAN/MapEditor) can open it. Your world stays as it is. Playing maps in Tag, Race, Football and Hide and seek needs WobblyScript 1.3.0 and new game packs, which come later.
+
 **Missions.** Things that missions need are protected. If you turn that off in Settings, a mission may stop working until you put its things back, and that world **never earns achievements again**. It can't be undone. Build Mode asks first, and copies your world to `CWAN-backups` in the copy's `Save` folder. If the world already earned no achievements, it makes no copy.
 
 ## Where the changes are saved
@@ -201,7 +211,7 @@ Something broke? Open an [issue](https://github.com/Wobbly-CWAN/WorldEditor/issu
 
 This repo holds Build Mode (`BuildMode/`). It builds on [Map Overlay](https://github.com/Wobbly-CWAN/MapOverlay): clone it next to this one, build it in Release, then `dotnet build BuildMode/BuildMode.csproj -c Release`. Tests without the game: `dotnet test tests/BuildModeTests`.
 
-`MapEditor/` is unfinished and isn't released. `BuildModeSelfTest/` is an in-game test for developers and isn't released either.
+`BuildModeSelfTest/` is an in-game test for developers and isn't released.
 
 ## License
 

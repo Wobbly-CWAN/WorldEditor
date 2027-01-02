@@ -111,10 +111,16 @@ namespace BuildModeSelfTest
             if (!_runaArmed) return "the run isn't armed";
             if (_catStop != null) return _catStop;
             var notOurs = CatNotOurs();
-            if (notOurs != null) { _catStop = notOurs; return notOurs; }
+            if (notOurs != null)
+            {
+                if (!_roundRuns) _catStop = notOurs;   // the round changes worlds: refused now, asked again the next time
+                return notOurs;
+            }
             if (!Achievements.OffInThisWorld)   // after a reload the toolkit reads the world's mark within a second
             {
                 typeof(ModWorldObjects).Assembly.GetType("ModdingToolkit.WorldFeature", true).GetMethod("LoadNow", RunaStatic).Invoke(null, null);
+                // The round's filled save (M09, M13) is this run's own copy, without the toolkit's mark.
+                if (_roundRuns && !Achievements.OffInThisWorld) Achievements.SwitchOffInThisWorld(this, "the shared round");
                 if (!Achievements.OffInThisWorld) return "achievements aren't off in this world";
             }
             return null;
@@ -208,6 +214,7 @@ namespace BuildModeSelfTest
             var back = new Outcome();
             yield return WaitCharacter(LocalPc(), back, 60f);
             if (!back.Ok) { Check("runa: a character to work with", false); yield break; }
+            yield return Wait(5f);   // as after a reload (CatReload): the missions have been read by then
             _runaArmed = CatArm();
             Check("runa: a new world of this run, achievements off, the values readable", _runaArmed, _catStop ?? "");
             ComputeMask();

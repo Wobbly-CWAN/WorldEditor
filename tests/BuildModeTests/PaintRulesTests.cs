@@ -414,10 +414,10 @@ public class PaintRulesTests
     {
         Assert.Equal(name, PaintRules.StepName((PaintKind)kind, step));
         Assert.Equal(icon, PaintRules.StepIcon((PaintKind)kind, step));
-        Assert.True(File.Exists(Path.Combine(Here(), "../../BuildMode/Icons", icon + ".png")), icon);
+        Assert.True(PictureFiles.There(icon), icon);
         // Each comes in three layers, so the brush's colour can be filled in.
         foreach (string layer in new[] { "_dark", "_mask" })
-                Assert.True(File.Exists(Path.Combine(Here(), "../../BuildMode/Icons", icon + layer + ".png")), icon + layer);
+                Assert.True(PictureFiles.There(icon + layer), icon + layer);
         Assert.True(name.Length <= 28);
     }
 

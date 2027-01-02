@@ -13,15 +13,15 @@ namespace BuildModeTests
         [Fact]
         public void A_box_has_a_frame_on_the_ground_where_the_others_have_a_ring()
         {
-            Assert.Equal(new[] { "Nothing", "Frame", "Beam", "Column", "Race ring" }, MarkerHand.LookTexts(true));
-            Assert.Equal(new[] { "Nothing", "Ring", "Beam", "Column", "Race ring" }, MarkerHand.LookTexts(false));
-            Assert.Equal(new[] { ("hidden", null), ("ring", null), ("beam", null), ("beam", "green"), ("ring", "ring") }, MarkerHand.Looks);
+            Assert.Equal(new[] { "Nothing", "Frame", "Beam", "Column", "Race ring" }, LookChoices.LookTexts(true));
+            Assert.Equal(new[] { "Nothing", "Ring", "Beam", "Column", "Race ring" }, LookChoices.LookTexts(false));
+            Assert.Equal(new[] { ("hidden", null), ("ring", null), ("beam", null), ("beam", "green"), ("ring", "ring") }, LookChoices.Looks);
         }
 
         [Fact]
         public void The_colours_start_with_a_large_letter_and_stay_in_their_order()
         {
-            Assert.Equal(new[] { "Yellow", "Orange", "Red", "Pink", "Purple", "Blue", "Green", "White" }, MarkerHand.ColourTexts());
+            Assert.Equal(new[] { "Yellow", "Orange", "Red", "Pink", "Purple", "Blue", "Green", "White" }, LookChoices.ColourTexts());
         }
 
         [Fact]
@@ -50,8 +50,8 @@ namespace BuildModeTests
         public void Every_choice_of_an_arrow_row_fits_it()
         {
             var all = MarkerHand.DoesOffered(true).Select(MarkerHand.DoesText)
-                .Concat(MarkerHand.LookTexts(true)).Concat(MarkerHand.LookTexts(false)).Concat(MarkerHand.ColourTexts())
-                .Concat(MarkerHand.ColourTexts(MarkerHand.ColumnChoice)).Concat(MarkerHand.ColourTexts(MarkerHand.RaceRingChoice))
+                .Concat(LookChoices.LookTexts(true)).Concat(LookChoices.LookTexts(false)).Concat(LookChoices.ColourTexts())
+                .Concat(LookChoices.ColourTexts(LookChoices.ColumnChoice)).Concat(LookChoices.ColourTexts(LookChoices.RaceRingChoice))
                 .Concat(ScriptText.Kinds).Concat(ScriptText.YesNo);
             foreach (var text in all) Assert.True(RowText.Width(text, 28f) <= 140f, text);
             Assert.True(RowText.Width(MarkerRows("HeightLabel"), 28f) <= 60f);
@@ -76,7 +76,7 @@ namespace BuildModeTests
             var lines = new[] { MarkerHand.DoesHelp(MarkerSpec.None), MarkerHand.DoesHelp(MarkerSpec.Switch),
                 MarkerHand.LookHelp(MarkerSpec.Hidden, true), MarkerHand.LookHelp(MarkerSpec.Ring, true),
                 MarkerHand.LookHelp(MarkerSpec.Ring, false), MarkerHand.LookHelp(MarkerSpec.Beam, false),
-                MarkerHand.GameHelp(MarkerHand.ColumnChoice), MarkerHand.GameHelp(MarkerHand.RaceRingChoice),
+                LookChoices.GameHelp(LookChoices.ColumnChoice), LookChoices.GameHelp(LookChoices.RaceRingChoice),
                 MarkerRows("HeightHelp"), ScriptText.StartHelp, ScriptText.UsedElsewhere, ScriptText.TooManyValues,
                 ScriptText.NewerLine, ScriptText.Have(0), ScriptText.Have(999) };
             foreach (var line in lines) Assert.True(RowText.Width(line, 26f) <= RowText.HelpRoom, line);
@@ -94,11 +94,11 @@ namespace BuildModeTests
         [InlineData("MarkerSpec.Choose(r, offered[i])")]   // a kill zone counts who rides, too
         [InlineData("Checkpoints.WhyNoPlace(rec)")]
         [InlineData("!can || look == MarkerSpec.Hidden")]   // no colour for nothing
-        [InlineData("foreach (var line in MarkerHand.LookNotes(rec, SharedLook.Why(rec.Id), ModRaceMarkers.Most)) page.AddNote(line);")]
-        [InlineData("i => Change(\"changed\", r => MarkerHand.SetLookChoice(r, i)), !can);")]
-        [InlineData("i => Change(\"changed\", r => MarkerHand.SetColour(r, colours[i])),")]
-        [InlineData("|| choice == MarkerHand.RaceRingChoice")]
-        [InlineData("if (MarkerHand.GameHelp(choice) is string help) shape.Help = help;")]
+        [InlineData("foreach (var line in LookChoices.LookNotes(rec, SharedLook.Why(rec.Id), ModRaceMarkers.Most)) page.AddNote(line);")]
+        [InlineData("i => Change(\"changed\", r => LookChoices.SetLookChoice(r, i)), !can);")]
+        [InlineData("i => Change(\"changed\", r => LookChoices.SetColour(r, colours[i])),")]
+        [InlineData("|| choice == LookChoices.RaceRingChoice")]
+        [InlineData("if (LookChoices.GameHelp(choice) is string help) shape.Help = help;")]
         [InlineData("BuildMode.Say(player, Overlay.SetSides(o, player, on));")]
         [InlineData("if (Overlay.HasSides(rec)) page.AddNote(MarkerHand.SidesNote);")]
         [InlineData("var now = Overlay.SetHeight(o, player, value);")]
@@ -111,8 +111,8 @@ namespace BuildModeTests
         [InlineData("row.Help = MarkerHand.DoesHelp(does);")]
         [InlineData("shape.Help = MarkerHand.LookHelp(look, rec.Key == Shapes.MarkerBox);")]
         [InlineData("BuildMenu.TabIcon(\"height\")")]
-        [InlineData("BuildMenu.TabIcon(MarkerHand.LookIcon(choice))")]
-        [InlineData("BuildMenu.TabIcon(MarkerHand.ColourIcon(MarkerHand.ColourOf(rec)))")]
+        [InlineData("BuildMenu.TabIcon(LookChoices.LookIcon(choice))")]
+        [InlineData("BuildMenu.TabIcon(LookChoices.ColourIcon(LookChoices.ColourOf(rec)))")]
         [InlineData("BuildMenu.TabIcon(\"foam_blocks\")")]
         public void The_rows_do_it(string code) => Assert.Contains(code, Source());
 
@@ -133,7 +133,7 @@ namespace BuildModeTests
         [InlineData("checkpoint")]
         [InlineData("colour_pick")]
         public void The_icon_is_there(string name) =>
-            Assert.True(File.Exists(Path.Combine(Folder(), "../../BuildMode/Icons", name + ".png")), name);
+            Assert.True(PictureFiles.There(name), name);
 
         private static string Folder([CallerFilePath] string here = null) => Path.GetDirectoryName(here);
     }

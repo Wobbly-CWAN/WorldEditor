@@ -266,7 +266,7 @@ namespace BuildModeMod
             var window = page.Window;
             var row = page.AddButton(LinkText.Row, BuildMenu.TabIcon("link"), () =>
             {
-                if (!o.IsValid) return;
+                if (!o.IsValid || !FurnitureWindow.KeepTyped(player)) return;
                 window.Close();
                 Start(player, id);
             });

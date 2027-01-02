@@ -116,11 +116,11 @@ namespace BuildModeMod
             };
         }
 
-        /// <summary>One of the menu's own pictures, made once.</summary>
+        /// <summary>One of the menu's pictures, made once: Map Overlay has those the Map Editor shows too.</summary>
         internal static ModIcon TabIcon(string id)
         {
             if (!Drawings.TryGetValue(id, out var icon))
-                Drawings[id] = icon = ModIcon.FromResource(typeof(BuildMenu).Assembly, id + ".png");
+                Drawings[id] = icon = SharedPictures.Of(id) ?? ModIcon.FromResource(typeof(BuildMenu).Assembly, id + ".png");
             return icon;
         }
 

@@ -93,9 +93,12 @@ namespace BuildModeMod
 
         internal static float YawOf(ModWorldObject o)
         {
-            var r = o.GameObject.transform.rotation;
+            var r = o.GameObject.transform.rotation * Quaternion.Inverse(Own(o));
             return AgainRules.Yaw(r.x, r.y, r.z, r.w);
         }
+
+        // An obstacle's prefab has a turn of its own, which Take puts on again: without this, a new one would turn twice.
+        private static Quaternion Own(ModWorldObject o) => o.IsPlain ? Quaternion.identity : Overlay.OwnTurn(o.Origin.PrefabId);
 
         /// <summary>The turn a new one of <paramref name="key"/> starts with; null: as one from the menu.</summary>
         internal static Quaternion? Turn(string key, float yaw) =>
@@ -115,11 +118,12 @@ namespace BuildModeMod
             // A set and a spawn point come as the menu gives them, in their own look and size.
             var look = copy == null ? null : Overlay.HandLook(s.Player, held);
             var last = Of(s.Player);
+            var plain = rotation * Quaternion.Inverse(Own(held));
             return new Thing
             {
                 Key = key, Marker = Overlay.MarkerTemplate(held), Colour = look?.Colour, Colour2 = look?.Colour2, Back = look?.Back, Light = look?.LightColour, Brightness = look?.Brightness,
                 Size = copy == null ? null : size ?? Overlay.ShapeSize(held), Hole = copy == null ? null : Overlay.ShapeHole(held),
-                Yaw = AgainRules.Kept(!putDown && s.CameByItself, key, AgainRules.Yaw(rotation.x, rotation.y, rotation.z, rotation.w), last?.Key, last?.Yaw ?? 0f),
+                Yaw = AgainRules.Kept(!putDown && s.CameByItself, key, AgainRules.Yaw(plain.x, plain.y, plain.z, plain.w), last?.Key, last?.Yaw ?? 0f),
             };
         }
 

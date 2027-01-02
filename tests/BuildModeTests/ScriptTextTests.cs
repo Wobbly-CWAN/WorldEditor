@@ -59,8 +59,8 @@ public class ScriptTextTests
     public void How_many_have_it()
     {
         Assert.Equal("Nothing has it yet.", ScriptText.Have(0));
-        Assert.Equal("1 thing has it.", ScriptText.Have(1));
-        Assert.Equal("12 things have it.", ScriptText.Have(12));
+        Assert.Equal("1 object has it.", ScriptText.Have(1));
+        Assert.Equal("12 objects have it.", ScriptText.Have(12));
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class ScriptTextTests
             "another.Icon = BuildMenu.TabIcon(\"value_new\");", "Icon = BuildMenu.TabIcon(\"vehicles\")," })
             Assert.Contains(call, source);
         foreach (var name in new[] { "for_scripts", "tag", "tag_new", "value_yes_no", "value_number", "value_text", "value_new", "vehicles" })
-            Assert.True(File.Exists(Path.Combine(Path.GetDirectoryName(Here()), "../../BuildMode/Icons", name + ".png")), name);
+            Assert.True(PictureFiles.There(name), name);
     }
 
     [Fact]

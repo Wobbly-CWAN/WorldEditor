@@ -616,7 +616,7 @@ namespace BuildModeMod
             var one = new[] { new Placing { Live = held, Pos = position, Rot = rotation, Size = Overlay.ShapeSize(held), With = floor, ClearWith = true } };
             s.Press.Start(HoldA.WindowLimit);
             var leaving = Again.Leaving(s, held, rotation, true, own);
-            string no = Overlay.PlaceAll(one, Overlay.NameOf(held) + " put down", BuildMode.Idle, s.Player);
+            string no = Overlay.PlaceAll(one, "Place " + Overlay.NameOf(held), BuildMode.Idle, s.Player);
             if (no != null) BuildMode.Say(s.Player, no);
             else
             {

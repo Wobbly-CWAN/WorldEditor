@@ -135,21 +135,19 @@ public class HandRulesTests
             MenuWords.About(new MapOverlay.CatalogueItem { Kind = i.Kind, Mission = i.Mission, OldGroup = i.OldGroup, OldName = i.OldName }) == MenuWords.MissionLine));
     }
 
-    // Both mods' texts, read from the source: a hint names its button through ModHint.
+    // The mod's texts, read from the source: a hint names its button through ModHint.
     [Fact]
     public void NoTextNamesAButtonOfOneDevice()
     {
         var named = new System.Text.RegularExpressions.Regex("\"[^\"\\n]*(D-pad|\\bLB\\b|\\bRB\\b|\\bLT\\b|\\bRT\\b|[Mm]ouse|[Cc]lick|\\bCtrl\\b|\\bEsc\\b)[^\"\\n]*\"");
-        // Not hints: the Map Editor is for mouse and keyboard only, and its way in says so; the other two are
-        // Unity's names of the mouse's axes.
-        var allowed = new[] { "\"The Map Editor needs you alone in the game, with mouse and keyboard.\"", "\"Mouse X\"", "\"Mouse Y\"" };
+        // Not hints: Unity's names of the mouse's axes.
+        var allowed = new[] { "\"Mouse X\"", "\"Mouse Y\"" };
         var found = new List<string>();
-        foreach (string mod in new[] { "BuildMode", "MapEditor" })
-            foreach (string file in System.IO.Directory.GetFiles(System.IO.Path.Combine(Here(), "..", "..", mod), "*.cs"))
-                // The click log is a developer's: no player reads it.
-                foreach (System.Text.RegularExpressions.Match m in named.Matches(
-                    System.IO.Path.GetFileName(file) == "ClickLog.cs" ? "" : System.IO.File.ReadAllText(file)))
-                    if (System.Array.IndexOf(allowed, m.Value) < 0) found.Add(System.IO.Path.GetFileName(file) + ": " + m.Value);
+        foreach (string file in System.IO.Directory.GetFiles(System.IO.Path.Combine(Here(), "..", "..", "BuildMode"), "*.cs"))
+            // The click log is a developer's: no player reads it.
+            foreach (System.Text.RegularExpressions.Match m in named.Matches(
+                System.IO.Path.GetFileName(file) == "ClickLog.cs" ? "" : System.IO.File.ReadAllText(file)))
+                if (System.Array.IndexOf(allowed, m.Value) < 0) found.Add(System.IO.Path.GetFileName(file) + ": " + m.Value);
         Assert.Empty(found);
     }
 

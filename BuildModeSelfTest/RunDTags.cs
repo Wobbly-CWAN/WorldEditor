@@ -19,7 +19,7 @@ namespace BuildModeSelfTest
         // One line per thing and tag: tag|number|name|circuit|laps|vehicle|boost|ground.
         private const string TagsMain = @"local things = use('mapoverlay.things')
 
-modes.register{ id = 'hear', on_start = function()
+commands.register{ id = 'hear', run = function()
   local count = 0
   for _, tag in ipairs({ 'checkpoint', 'start' }) do
     for _, thing in ipairs(things.tagged(tag)) do

@@ -28,6 +28,18 @@ namespace BuildModeMod
         /// <summary>The raise after one step up (1) or down (-1), not under <paramref name="lowest"/>.</summary>
         internal static float Raised(float raise, int step, float lowest) => Math.Max(lowest, Math.Min(MaxRaise, raise + step * RaiseStep));
 
+        internal const float MostObstacleRaise = 50f;
+
+        /// <summary>
+        /// A moving obstacle's raise after one step: half a metre within 10 m of the ground, else 2 m, since some are 38 m high
+        /// and wide; going back, the same steps. Not under <paramref name="lowest"/> or over <see cref="MostObstacleRaise"/>.
+        /// </summary>
+        internal static float RaisedObstacle(float raise, int step, float lowest)
+        {
+            bool near = step > 0 ? raise >= -10f && raise < 10f : raise > -10f && raise <= 10f;
+            return Math.Max(lowest, Math.Min(MostObstacleRaise, raise + step * (near ? 0.5f : 2f)));
+        }
+
         internal const float MostRaise = 300f;   // a marker's or start place's
 
         /// <summary>

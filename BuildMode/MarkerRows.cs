@@ -109,18 +109,18 @@ namespace BuildModeMod
                 }
                 if (MarkerSpec.Look(rec) is string look)
                 {
-                    int choice = MarkerHand.LookChosen(rec);
-                    var shape = page.AddChoice(LookLabel, BuildMenu.TabIcon(MarkerHand.LookIcon(choice)), MarkerHand.LookTexts(rec.Key == Shapes.MarkerBox),
-                        () => System.Math.Max(0, MarkerHand.LookChosen(rec)),
-                        i => Change("changed", r => MarkerHand.SetLookChoice(r, i)), !can);
+                    int choice = LookChoices.LookChosen(rec);
+                    var shape = page.AddChoice(LookLabel, BuildMenu.TabIcon(LookChoices.LookIcon(choice)), LookChoices.LookTexts(rec.Key == Shapes.MarkerBox),
+                        () => System.Math.Max(0, LookChoices.LookChosen(rec)),
+                        i => Change("changed", r => LookChoices.SetLookChoice(r, i)), !can);
                     shape.Help = MarkerHand.LookHelp(look, rec.Key == Shapes.MarkerBox);
-                    if (MarkerHand.GameHelp(choice) is string help) shape.Help = help;
-                    var colours = MarkerHand.ColourValues(choice);
-                    page.AddChoice(LookColourLabel, BuildMenu.TabIcon(MarkerHand.ColourIcon(MarkerHand.ColourOf(rec))), MarkerHand.ColourTexts(choice),
-                        () => System.Math.Max(0, System.Array.IndexOf(colours, MarkerHand.ColourOf(rec))),
-                        i => Change("changed", r => MarkerHand.SetColour(r, colours[i])),
-                        !can || look == MarkerSpec.Hidden || choice == MarkerHand.RaceRingChoice);
-                    foreach (var line in MarkerHand.LookNotes(rec, SharedLook.Why(rec.Id), ModRaceMarkers.Most)) page.AddNote(line);
+                    if (LookChoices.GameHelp(choice) is string help) shape.Help = help;
+                    var colours = LookChoices.ColourValues(choice);
+                    page.AddChoice(LookColourLabel, BuildMenu.TabIcon(LookChoices.ColourIcon(LookChoices.ColourOf(rec))), LookChoices.ColourTexts(choice),
+                        () => System.Math.Max(0, System.Array.IndexOf(colours, LookChoices.ColourOf(rec))),
+                        i => Change("changed", r => LookChoices.SetColour(r, colours[i])),
+                        !can || look == MarkerSpec.Hidden || choice == LookChoices.RaceRingChoice);
+                    foreach (var line in LookChoices.LookNotes(rec, SharedLook.Why(rec.Id), ModRaceMarkers.Most)) page.AddNote(line);
                 }
                 if (MarkerSpec.Sides(rec) != null)
                 {

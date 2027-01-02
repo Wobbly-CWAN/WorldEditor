@@ -92,7 +92,7 @@ namespace BuildModeSelfTest
 
         /// <summary>The words that name nothing: a typing mistake would else leave its part out without a sound.</summary>
         internal static string[] Unknown(IEnumerable<string> words) =>
-            words.Where(w => w.Length > 0 && w != "rund" && w != ModsWord + "both" && w != ModsWord + "build" && w != ShortB && w != Naming && w != Markers && w != Looks && w != GameLooks && w != Kill && w != Lights && w != Scripting && w != ScriptPack && w != ScriptFail && w != Press && w != Ball && w != Tags && w != TestMaps && w != TestRoleplay && w != FarSites && w != Race && w != RaceLap && w != Mark && w != Pose && w != Lamps && w != Win && w != Walls && w != Doors && w != Hung && w != DoorsFix && w != HungFix && w != BtnProbe && w != WinLeft && w != Roofs && w != RoofsFirst && w != RoofsRest && w != RoofsHigh && w != RoofPress && w != Buttons && w != Buttons2 && w != ButtonsFix && w != ButtonsFix2 && w != ButtonsFix3 && w != ButtonsFix4 && w != Keys && w != Ramp && w != RampRest && w != Near && w != NearCost && w != CopyAgain && w != Link && w != Grass && w != Storey && w != Stack && w != Paint && w != PaintCost && w != LinkCost && w != PaintOutside && w != Showcase && w != Poster && w != Survey && !Parts.Contains(w) && Number(w) == null).ToArray();
+            words.Where(w => w.Length > 0 && w != "rund" && w != ModsWord + "both" && w != ModsWord + "build" && w != ShortB && w != Naming && w != Markers && w != Looks && w != GameLooks && w != Kill && w != Lights && w != Scripting && w != ScriptPack && w != ScriptFail && w != Press && w != Ball && w != Tags && w != TestMaps && w != FirstLoad && w != RoundMaps && w != Rings && w != SaveAs && w != TestRoleplay && w != FarSites && w != Race && w != RaceLap && w != Mark && w != Pose && w != Lamps && w != Win && w != Walls && w != Doors && w != Hung && w != DoorsFix && w != HungFix && w != BtnProbe && w != WinLeft && w != Roofs && w != RoofsFirst && w != RoofsRest && w != RoofsHigh && w != RoofPress && w != Buttons && w != Buttons2 && w != ButtonsFix && w != ButtonsFix2 && w != ButtonsFix3 && w != ButtonsFix4 && w != Keys && w != Ramp && w != RampRest && w != Near && w != NearCost && w != CopyAgain && w != Link && w != Grass && w != Storey && w != Stack && w != Paint && w != PaintCost && w != LinkCost && w != PaintOutside && w != Showcase && w != Poster && w != Survey && !Parts.Contains(w) && Number(w) == null).ToArray();
 
         /// <summary>The sections after the start (0, which always runs): the named ones, else all.</summary>
         internal static int[] Asked(IEnumerable<string> words)
@@ -101,7 +101,7 @@ namespace BuildModeSelfTest
             return (named.Length == 0 && !words.Any(Lettered) ? Enumerable.Range(1, Names.Length - 1) : named).Where(n => n > 0).ToArray();
         }
 
-        private static bool Lettered(string word) => word == ShortB || word == Naming || word == Markers || word == Looks || word == GameLooks || word == Kill || word == Lights || word == Scripting || word == ScriptPack || word == ScriptFail || word == Press || word == Ball || word == Tags || word == TestMaps || word == TestRoleplay || word == FarSites || word == Race || word == RaceLap || word == Mark || word == Pose || word == Lamps || word == Win || word == Walls || word == Doors || word == Hung || word == DoorsFix || word == HungFix || word == BtnProbe || word == WinLeft || word == Roofs || word == RoofsFirst || word == RoofsRest || word == RoofsHigh || word == RoofPress || word == Buttons || word == Buttons2 || word == ButtonsFix || word == ButtonsFix2 || word == ButtonsFix3 || word == ButtonsFix4 || word == Keys || word == Ramp || word == RampRest || word == Near || word == NearCost || word == CopyAgain || word == Link || word == Grass || word == Storey || word == Stack || word == Paint || Parts.Contains(word) || word == PaintCost || word == LinkCost || word == PaintOutside || word == Showcase || word == Poster || word == Survey;
+        private static bool Lettered(string word) => word == ShortB || word == Naming || word == Markers || word == Looks || word == GameLooks || word == Kill || word == Lights || word == Scripting || word == ScriptPack || word == ScriptFail || word == Press || word == Ball || word == Tags || word == TestMaps || word == FirstLoad || word == RoundMaps || word == Rings || word == SaveAs || word == TestRoleplay || word == FarSites || word == Race || word == RaceLap || word == Mark || word == Pose || word == Lamps || word == Win || word == Walls || word == Doors || word == Hung || word == DoorsFix || word == HungFix || word == BtnProbe || word == WinLeft || word == Roofs || word == RoofsFirst || word == RoofsRest || word == RoofsHigh || word == RoofPress || word == Buttons || word == Buttons2 || word == ButtonsFix || word == ButtonsFix2 || word == ButtonsFix3 || word == ButtonsFix4 || word == Keys || word == Ramp || word == RampRest || word == Near || word == NearCost || word == CopyAgain || word == Link || word == Grass || word == Storey || word == Stack || word == Paint || Parts.Contains(word) || word == PaintCost || word == LinkCost || word == PaintOutside || word == Showcase || word == Poster || word == Survey;
 
         /// <summary>The short section 7 is asked for, and the whole one isn't (it has the same parts).</summary>
         internal static bool RunsShortB(IEnumerable<string> words) => words.Contains(ShortB) && !Asked(words).Contains(7);
@@ -252,6 +252,14 @@ namespace BuildModeSelfTest
         internal static bool RunsTags(IEnumerable<string> words) => words.Contains(Tags);
 
         /// <summary>The three test maps (RunDTestMaps.cs), from the folder in [SelfTest] TestMaps. Only when named.</summary>
+        /// <summary>The shared round's rows on their own: M26 to M28 (RunDRoundMaps.cs), M29 (RunDRings.cs), M30 (RunDSaveAs.cs).
+        /// Only when named.</summary>
+        internal const string RoundMaps = "s:roundmaps", Rings = "s:rings", SaveAs = "s:saveas";
+
+        /// <summary>The first map loaded by a script (RunDFirstLoad.cs), with the test pack in the DLL. Only when named.</summary>
+        internal const string FirstLoad = "s:firstload";
+        internal static bool RunsFirstLoad(IEnumerable<string> words) => words.Contains(FirstLoad);
+
         internal const string TestMaps = "s:testmaps";
         internal static bool RunsTestMaps(IEnumerable<string> words) => words.Contains(TestMaps);
 

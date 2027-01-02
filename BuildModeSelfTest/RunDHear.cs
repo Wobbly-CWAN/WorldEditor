@@ -24,8 +24,7 @@ namespace BuildModeSelfTest
 
         private const string HearManifest = @"{
   ""id"": ""cwan-shr"", ""name"": ""Build Mode self-test hearing"", ""version"": ""1.0.0"", ""wobblyscript"": ""1.2"",
-  ""uses"": { ""mapoverlay.things"": 1 }, ""permissions"": [""mapoverlay.things""],
-  ""modes"": [{ ""id"": ""hear"", ""name"": ""Hear"" }]
+  ""uses"": { ""mapoverlay.things"": 1 }, ""permissions"": [""mapoverlay.things""]
 }";
 
         private const string HearMain = @"local things = use('mapoverlay.things')
@@ -35,7 +34,7 @@ local function say(line)
   players.banner((string.gsub(line, '[<>%c]', '')), { replace = 'shr' })
 end
 
-modes.register{ id = 'hear', on_start = function()
+commands.register{ id = 'hear', run = function()
   local buttons, areas = things.all('button'), things.all('area')
   for _, thing in ipairs(buttons) do
     local name = thing.name or thing.kind
@@ -54,6 +53,7 @@ end }
         private sealed class Hearing
         {
             internal bool Ok, Pack;
+            internal bool Mode;   // the pack has the game mode 'hear'; the others have the command 'hear'
             internal string Manifest = HearManifest, Main = HearMain;
             internal string[] Permissions = { "mapoverlay.things" };
             internal readonly List<string> Said = new List<string>();
@@ -63,9 +63,22 @@ end }
             internal string All() => "[" + string.Join(", ", Said.ToArray()) + "]";
         }
 
+        // Types cmd <words> as that player, with the host's rights. True when a pack took it.
+        private static bool ScriptSay(ModPlayer by, params string[] words)
+        {
+            var assembly = AppDomain.CurrentDomain.GetAssemblies().First(a => a.GetName().Name == "WobblyScript");
+            var ws = ScriptMember(assembly.GetType("WobblyScript.WobblyScriptPlugin", true), "Instance");
+            var commands = ScriptMember(ScriptMember(ws, "Scheduler"), "Commands");
+            var args = new object[] { words.ToList(), (uint?)by.NetworkId, false, true, null };
+            var said = (string)commands.GetType().GetMethod("Run").Invoke(commands, args);
+            Info($"[rund] cmd {string.Join(" ", words)}: {said}");
+            return !(bool)args[4];
+        }
+
         // The records planted, `edit` run on them, and, with WobblyScript, the pack switched on and the world loaded again
         // so that it runs. Without records the file stays as it is and the world is loaded again with or without the pack.
         // Leaves the character out of Build Mode. The caller calls h.Stop, also after a failure.
+        // Build Mode is closed while a game mode runs, so a pack that is there beside building has none: its command starts it.
         private IEnumerator HearStart(string tag, StringBuilder records, Func<ModPlayer, bool> edit, Hearing h)
         {
             var assembly = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "WobblyScript");
@@ -138,7 +151,8 @@ end }
             if (!left.Ok) { Check($"{tag}: out of Build Mode", false, RundWhy(p)); yield break; }
             if (ws != null)
             {
-                mode.Value = HearId + ":hear";
+                if (h.Mode) mode.Value = HearId + ":hear";
+                else if (!ScriptSay(p, "hear")) Check($"{tag}: the pack takes its command", false, "refused");
                 var started = new Outcome();
                 yield return RunaWait(() => h.Lines("ready|").Count > 0, 15f, "the pack's ready line", started);
                 var info = ScriptCallOn(ScriptMember(ws, "Registry"), "Get", HearId);

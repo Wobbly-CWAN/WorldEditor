@@ -20,8 +20,7 @@ namespace BuildModeSelfTest
     {
         private const string BallManifest = @"{
   ""id"": ""cwan-shr"", ""name"": ""Build Mode self-test hearing"", ""version"": ""1.0.0"", ""wobblyscript"": ""1.2"",
-  ""uses"": { ""mapoverlay.things"": 1 }, ""permissions"": [""mapoverlay.things"", ""world.spawn"", ""players.control""],
-  ""modes"": [{ ""id"": ""hear"", ""name"": ""Hear"" }]
+  ""uses"": { ""mapoverlay.things"": 1 }, ""permissions"": [""mapoverlay.things"", ""world.spawn"", ""players.control""]
 }";
 
         private const string BallMain = @"local things = use('mapoverlay.things')
@@ -34,7 +33,7 @@ local function send(name, marker, z)
   say(name .. '|' .. tostring(sent) .. '|' .. tostring(why))
 end
 
-modes.register{ id = 'hear', on_start = function()
+commands.register{ id = 'hear', run = function()
   for _, marker in ipairs(things.all('area')) do
     local name = marker.name or marker.kind
     marker.area.object_entered:connect(function(what, by) say('in|' .. name .. '|' .. tostring(what) .. '|' .. who(by)) end)

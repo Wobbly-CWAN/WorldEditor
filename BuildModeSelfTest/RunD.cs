@@ -349,6 +349,21 @@ namespace BuildModeSelfTest
                     yield return RundSection(RundKeysNumber, RundTestMapsSection(), 600f, "the three test maps");
                     yield return RundAfter(RundKeysNumber);
                 }
+                if (RunDWords.RunsFirstLoad(Words))
+                {
+                    RundWhere(false, RundKeysNumber);
+                    yield return RundSection(RundKeysNumber, RundFirstLoadSection(), 900f, "the first map loaded");
+                    yield return RundAfter(RundKeysNumber);
+                }
+                // The shared round's rows (RunDRoundMaps.cs and the two beside it) on their own.
+                if (Words.Contains(RunDWords.RoundMaps))
+                {
+                    yield return Row_M26(new Outcome());
+                    yield return Row_M27(new Outcome());
+                    yield return Row_M28(new Outcome());
+                }
+                if (Words.Contains(RunDWords.Rings)) yield return Row_M29(new Outcome());
+                if (Words.Contains(RunDWords.SaveAs)) yield return Row_M30(new Outcome());
                 if (RunDWords.RunsRace(Words))
                 {
                     RundWhere(false, RundKeysNumber);
@@ -442,10 +457,14 @@ namespace BuildModeSelfTest
             if (n == 11) yield return ("a building moved onto a mission's place", RundMoveRefused(), false, 300f);
         }
 
+        // The game's own obstacle asks for an arcade sound the island doesn't have, while it's being made; M54h counts these.
+        private static bool ArcadeSound(string line) => line.Contains("Event not found") && line.Contains("Objects_Arcade");
+
         private static void RundErrors(string tag, LogCapture log)
         {
             var errors = log.Lines.Where(l => l.Contains("Exception") && (l.Contains("BuildModeMod.") || l.Contains("MapOverlay.")
-                || l.Contains("MapEditorMod.") || l.Contains("ModdingToolkit.")) && !l.Contains(SbOnPurpose)).ToList();
+                || l.Contains("MapEditorMod.") || l.Contains("ModdingToolkit.")) && !l.Contains(SbOnPurpose)
+                && !ArcadeSound(l)).ToList();
             foreach (var line in errors.Take(10)) Info($"[{tag}] " + (line.Length > 400 ? line.Substring(0, 400) : line));
             Check($"{tag}: no exception from our code", errors.Count == 0, $"{errors.Count} lines");
         }

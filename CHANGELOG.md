@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 (2027-01-02)
+
+Needs ModdingToolkit 0.10.1 and Map Overlay 0.6.0.
+
+- Added: 24 moving obstacles and a speed pad from the arcade's Wobble Run, such as hammers, turning discs and beach ball cannons. They move for everybody, vanilla players too, as soon as they're put down.
+- Added: Save this world as a map, in Settings, Your changes. What you built on the island becomes a map file of its own, for the Map Editor to open. Your world stays as it is. Playing maps in Tag, Race, Football and Hide and seek needs WobblyScript 1.3.0 and new game packs, which come later.
+- Added: while a script has loaded a map, Build Mode says so, with the map's name, when you can't build.
+- Changed: Build Mode is closed while a game mode of WobblyScript 1.3.0 or later runs. If one starts while you build, what's in your hand goes back and a typed name is kept.
+- Changed: a name you're typing is kept when you press another button in the Change window.
+
 ## 0.5.0 (2027-01-02)
 
 Needs ModdingToolkit 0.7.2 and Map Overlay 0.5.0.

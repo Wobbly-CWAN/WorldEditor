@@ -48,7 +48,7 @@ local function chain()
   error('boom chain')
 end
 
-modes.register{ id = 'hear', on_start = function()
+commands.register{ id = 'hear', run = function()
   for _, thing in ipairs(things.all('button')) do
     thing.button.pressed:connect(function() say('button|' .. tostring(thing.name)) error('boom button') end)
   end

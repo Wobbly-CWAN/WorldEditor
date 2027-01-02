@@ -24,7 +24,7 @@ namespace BuildModeSelfTest
     {
         private const string RaceMain = @"local things = use('mapoverlay.things')
 
-modes.register{ id = 'hear', on_start = function()
+commands.register{ id = 'hear', run = function()
   for _, tag in ipairs({ 'checkpoint', 'start', 'back', 'change', 'podium', 'flag' }) do
     print('shr count|' .. tag .. '|' .. #things.tagged(tag))
   end

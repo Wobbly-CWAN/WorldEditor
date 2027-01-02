@@ -71,6 +71,7 @@ namespace BuildModeSelfTest
 
         // Not an iterator, and nothing of Build Mode in it: Run D's launch without that mod comes through here.
         protected override IEnumerator WorldChecks() =>
+            RoundRows.Length > 0 ? RoundRun() :   // SelfTest.Round.cs
             Words.Contains("rundmap") ? Guard("rundmap", RunDMap(), 900f) : AllChecks();   // RunDMap.cs
 
         private IEnumerator AllChecks()

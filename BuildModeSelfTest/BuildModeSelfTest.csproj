@@ -7,7 +7,7 @@
     <RootNamespace>BuildModeSelfTest</RootNamespace>
     <Version>0.0.1</Version>
     <BepInExPluginGuid>cwan.buildmodeselftest</BepInExPluginGuid>
-    <ToolkitVersion>0.7.2</ToolkitVersion>
+    <ToolkitVersion>0.9.0</ToolkitVersion>
     <GenerateMyPluginInfo>false</GenerateMyPluginInfo>
     <NoWarn>$(NoWarn);BepInEx001</NoWarn>
     <MapOverlayDir Condition="'$(MapOverlayDir)' == ''">$(MSBuildThisFileDirectory)../../MapOverlay/MapOverlay</MapOverlayDir>
@@ -28,6 +28,10 @@
     <!-- RunDGrass.cs reads the plants' lists back. -->
     <GameReference Include="VisualDesignCafe.Rendering.Instancing" />
     <EmbeddedResource Include="$(CatalogueIds)" LogicalName="BuildModeSelfTest.catalogue-ids.tsv" Condition="Exists('$(CatalogueIds)')" />
+    <EmbeddedResource Include="$(FirstLoadPack)/wobblyscript.json" LogicalName="BuildModeSelfTest.firstload.wobblyscript.json" Condition="Exists('$(FirstLoadPack)/wobblyscript.json')" />
+    <EmbeddedResource Include="$(FirstLoadPack)/server/main.lua" LogicalName="BuildModeSelfTest.firstload.main.lua" Condition="Exists('$(FirstLoadPack)/server/main.lua')" />
+    <EmbeddedResource Include="$(FirstLoadPack)/maps/foam_arena.wobblymap" LogicalName="BuildModeSelfTest.firstload.map" Condition="Exists('$(FirstLoadPack)/maps/foam_arena.wobblymap')" />
+    <EmbeddedResource Include="$(RoundData)/maps/*.wobblymap" LogicalName="BuildModeSelfTest.round.%(Filename)%(Extension)" Condition="'$(RoundData)' != ''" />
     <EmbeddedResource Include="$(World5File)" LogicalName="BuildModeSelfTest.world5.wobblymap" Condition="Exists('$(World5File)')" />
   </ItemGroup>
 </Project>

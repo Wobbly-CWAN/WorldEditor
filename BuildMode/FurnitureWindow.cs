@@ -102,6 +102,13 @@ namespace BuildModeMod
             if (player != null && Windows.TryGetValue(player, out var s)) s.Window.Close();
         }
 
+        /// <summary>
+        /// What's being typed in this player's window is taken, before the window goes. False: it isn't valid, the field
+        /// stays open and says why. True without a window.
+        /// </summary>
+        internal static bool KeepTyped(ModPlayer player) =>
+            player == null || !Windows.TryGetValue(player, out var s) || s.Window.KeepTyped();
+
         private static void Closed(ModWindow window)
         {
             if (Windows.TryGetValue(window.Player, out var s) && s.Window == window) Windows.Remove(window.Player);
@@ -172,7 +179,7 @@ namespace BuildModeMod
             var window = page.Window;
             FineTune.Rows(page, o, turn =>
             {
-                if (!o.IsValid) return;
+                if (!o.IsValid || !KeepTyped(player)) return;
                 window.Close();
                 FineTune.Ask(player, o, turn);
             });
@@ -233,7 +240,7 @@ namespace BuildModeMod
             park.Enabled = away;
             var back = page.AddButton(VehicleText.BackLabel, BuildMenu.TabIcon("back_to_spot"), () =>
             {
-                if (!o.IsValid) return;
+                if (!o.IsValid || !KeepTyped(player)) return;
                 string name = Overlay.NameOf(o);
                 if (!Overlay.BackToSpot(id, out string why))
                 {
@@ -287,7 +294,7 @@ namespace BuildModeMod
             int parts = Overlay.GroupCount(o);
             if (parts <= 1) return;
             string title = Overlay.KitTitle(o);
-            page.AddButton($"Delete {kit} ({parts} parts)", () => DeleteQuestion.Ask(player, "the whole " + kit, () =>
+            page.AddButton($"Delete {kit} ({parts} parts)", () => { if (KeepTyped(player)) DeleteQuestion.Ask(player, "the whole " + kit, () =>
             {
                 if (!o.IsValid) return;
                 string held = Overlay.GroupHeld(o, player);
@@ -300,7 +307,7 @@ namespace BuildModeMod
                     if (!Overlay.DeleteGroup(o)) return;
                 window.Close();
                 ModNotify.Show(Plugin.Instance, player, ModNotifyPlace.Feed, title + " deleted.");
-            }, Overlay.UndoBringsBack(o, true) ? WaterText : WaterText + " " + DeleteQuestion.ForGood));
+            }, Overlay.UndoBringsBack(o, true) ? WaterText : WaterText + " " + DeleteQuestion.ForGood); });
         }
 
         private static void BuildingRows(MenuPage page, ModWorldObject o)
@@ -313,7 +320,7 @@ namespace BuildModeMod
                 Overlay.LiveMembers(building, shown.Building = new List<ModWorldObject>());
             page.AddButton(BuildingRules.MoveLabel(building.Parts.Count), BuildMenu.TabIcon("tune_move"), () =>
             {
-                if (!o.IsValid) return;
+                if (!o.IsValid || !KeepTyped(player)) return;
                 window.Close();
                 BuildingHand.Ask(player, o);
             });
@@ -327,11 +334,12 @@ namespace BuildModeMod
                     BuildMode.Say(player, why);
                     return;
                 }
+                if (!KeepTyped(player)) return;
                 window.Close();
                 ColourWindow.Open(player, o, () => Open(player, o), now);
             });
             colour.Enabled = kind != null && Overlay.ColourParts(o) > 0;
-            page.AddButton(BuildingRules.DeleteLabel, BuildMenu.TabIcon("delete"), () => AskDelete(player, window, o));
+            page.AddButton(BuildingRules.DeleteLabel, BuildMenu.TabIcon("delete"), () => { if (KeepTyped(player)) AskDelete(player, window, o); });
         }
 
         internal static void AskDelete(ModPlayer player, ModWindow window, ModWorldObject o)
@@ -376,6 +384,7 @@ namespace BuildModeMod
                     ModNotify.Show(Plugin.Instance, player, ModNotifyPlace.UpperCenter, why, new ModNotifyOptions { Seconds = 3f });
                     return;
                 }
+                if (!KeepTyped(player)) return;
                 window.Close();
                 ColourWindow.Open(player, o, () => Open(player, o), null, Overlay.LightPart);
             });
@@ -417,7 +426,8 @@ namespace BuildModeMod
             var player = page.Player;
             var window = page.Window;
             Action press = () => Delete(player, o, window.Close);
-            return icon == null ? page.AddButton("Delete", press) : page.AddButton("Delete", icon, press);
+            Action kept = () => { if (KeepTyped(player)) press(); };
+            return icon == null ? page.AddButton("Delete", kept) : page.AddButton("Delete", icon, kept);
         }
 
         // What's asked before it goes, or null.
@@ -477,6 +487,7 @@ namespace BuildModeMod
                     ModNotify.Show(Plugin.Instance, player, ModNotifyPlace.UpperCenter, why, new ModNotifyOptions { Seconds = 3f });
                     return;
                 }
+                if (!KeepTyped(player)) return;
                 window.Close();
                 ColourWindow.Open(player, o, () => Open(player, o));
             });
